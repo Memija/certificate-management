@@ -1,5 +1,11 @@
 export type { CertificateDetailsProps } from './CertificateDetails'
 export { CertificateDetails } from './CertificateDetails'
+export type { CountryCodeAutocompleteProps, CountryCodeOption } from './CountryCodeAutocomplete'
+export {
+  CountryCodeAutocomplete,
+  getLocalizedCountryOptions,
+  searchCountryOptions,
+} from './CountryCodeAutocomplete'
 export type { ErrorBoundaryProps } from './ErrorBoundary'
 export { ErrorBoundary } from './ErrorBoundary'
 export type { LearningTermProps, TermId } from './LearningTerm'

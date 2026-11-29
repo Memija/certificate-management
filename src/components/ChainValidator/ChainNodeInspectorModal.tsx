@@ -152,7 +152,7 @@ export const ChainNodeInspectorModal = memo(function ChainNodeInspectorModal({
         aria-labelledby="chain-inspector-modal-title"
       >
         <div className={styles.modalHeader}>
-          <div>
+          <div className={styles.modalHeaderContent}>
             <div className={styles.modalBadges}>
               <span className="badge badge-purple">
                 {t('app.chain.inspectingNode', 'Inspecting Node')}

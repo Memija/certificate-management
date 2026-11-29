@@ -436,6 +436,10 @@
       "extensions": "Ekstensi",
       "viewPem": "Lihat PEM",
       "hidePem": "Sembunyikan PEM",
+      "pastePem": "Tempel PEM",
+      "pastePemTitle": "Tempel Sertifikat PEM",
+      "pemInputLabel": "Sertifikat dalam format PEM",
+      "loadPem": "Muat PEM",
       "closeInspector": "Tutup Inspektur",
       "configured": "Dikonfigurasi",
       "roles": {
@@ -1524,6 +1528,7 @@
     "loadMore": "Tampilkan Lebih Banyak",
     "close": "Tutup notifikasi",
     "tryExamples": "Coba Contoh Uji:",
-    "sample": "Contoh"
+    "sample": "Contoh",
+    "countrySuggestions": "Saran kode negara"
   }
 }

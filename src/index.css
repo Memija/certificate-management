@@ -328,6 +328,7 @@ a:hover {
   align-items: center;
 }
 .form-group {
+  align-content: start;
   gap: 0.45rem;
   margin-bottom: 1.1rem;
 }

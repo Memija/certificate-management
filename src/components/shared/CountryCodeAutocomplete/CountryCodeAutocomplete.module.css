@@ -1,0 +1,72 @@
+.wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 100%;
+  width: max(100%, 240px);
+  max-width: min(320px, calc(100vw - 2rem));
+  max-height: 220px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--glass-shadow);
+  z-index: 40;
+  scrollbar-width: thin;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.44rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: 500 0.82rem var(--font-sans);
+  transition: background-color 0.14s ease;
+}
+
+.optionHighlighted {
+  background: var(--bg-secondary);
+}
+
+.optionSelected {
+  background: var(--info-bg);
+}
+
+.codeBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--info-bg);
+  color: var(--info-color);
+  border: 1px solid var(--info-border);
+  flex-shrink: 0;
+}
+
+.countryName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectedIcon {
+  color: var(--success-color);
+  flex-shrink: 0;
+}

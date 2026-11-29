@@ -1,7 +1,17 @@
 import type React from 'react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, GitFork, List, Shield, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  FileText,
+  GitFork,
+  List,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
 
 import { ModuleHeader, type SamplePresetItem, SamplePresetsBar } from '@/components/shared'
 import { useAppStore } from '@/store'
@@ -198,6 +208,15 @@ export function ChainValidator({ onNavigate }: ChainValidatorProps = {}) {
                   <Upload size={13} aria-hidden="true" />
                   <span>{t('app.chain.addCerts', 'Add Certs')}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPemPaste((prev) => !prev)}
+                  className={`btn btn-sm ${showPemPaste ? 'btn-primary' : 'btn-secondary'}`}
+                  aria-expanded={showPemPaste}
+                >
+                  <FileText size={13} aria-hidden="true" />
+                  <span>{t('app.chain.pastePem', 'Paste PEM')}</span>
+                </button>
                 <button type="button" onClick={clearAll} className="btn btn-danger btn-sm">
                   <Trash2 size={13} aria-hidden="true" />
                   <span>{t('common.clear', 'Clear')}</span>
@@ -288,11 +307,9 @@ export function ChainValidator({ onNavigate }: ChainValidatorProps = {}) {
             <ChainCertTabsBar
               allNodes={allNodes}
               effectiveActiveNodeId={effectiveActiveNodeId}
-              showPemPaste={showPemPaste}
               onSelectFullChain={() => setActiveNodeId('all')}
               onSelectNode={(nodeId) => setActiveNodeId(nodeId)}
               onRemoveNode={removeCert}
-              onTogglePemPaste={() => setShowPemPaste((prev) => !prev)}
             />
 
             {showPemPaste && (

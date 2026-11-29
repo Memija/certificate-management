@@ -442,6 +442,10 @@
       "extensions": "Rozszerzenia",
       "viewPem": "Pokaż PEM",
       "hidePem": "Ukryj PEM",
+      "pastePem": "Wklej PEM",
+      "pastePemTitle": "Wklej certyfikaty PEM",
+      "pemInputLabel": "Certyfikaty w formacie PEM",
+      "loadPem": "Wczytaj PEM",
       "closeInspector": "Zamknij inspektor",
       "configured": "Skonfigurowano",
       "roles": {
@@ -1532,6 +1536,7 @@
     "loadMore": "Pokaż więcej",
     "close": "Zamknij powiadomienie",
     "tryExamples": "Wypróbuj przykłady testowe:",
-    "sample": "Przykład"
+    "sample": "Przykład",
+    "countrySuggestions": "Sugestie kodu kraju"
   }
 }

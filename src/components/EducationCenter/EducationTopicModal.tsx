@@ -159,7 +159,7 @@ export const EducationTopicModal = memo(function EducationTopicModal({
         aria-labelledby={titleId}
       >
         <div className={styles.header}>
-          <div>
+          <div className={styles.headerContent}>
             <div className={styles.badgeRow}>
               <span className={`badge ${styles.categoryBadge}`}>
                 <CategoryIcon size={12} aria-hidden="true" />

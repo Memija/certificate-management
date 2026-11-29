@@ -50,11 +50,11 @@ export const ChainEmptyInputGrid = memo(function ChainEmptyInputGrid({
 
       <section className={`glass-panel ${styles.pemPanel}`}>
         <h2 className={styles.pemTitle}>
-          {t('app.formatConverter.certLabel', 'Certificate (PEM)')}
+          {t('app.chain.pastePemTitle', 'Paste PEM Certificates')}
         </h2>
         <div className="form-group">
           <label htmlFor="chain-pem-textarea" className="form-label">
-            {t('app.ocsp.inputLabel', 'Certificate (PEM / DER)')}
+            {t('app.chain.pemInputLabel', 'Certificate(s) in PEM format')}
           </label>
           <textarea
             id="chain-pem-textarea"
@@ -80,7 +80,7 @@ export const ChainEmptyInputGrid = memo(function ChainEmptyInputGrid({
           )}
           <button type="button" className="btn btn-primary btn-sm" onClick={onLoadPem}>
             <FileText size={14} aria-hidden="true" />
-            <span>{t('app.chain.viewPem', 'View PEM')}</span>
+            <span>{t('app.chain.loadPem', 'Load PEM')}</span>
           </button>
         </div>
       </section>
@@ -105,10 +105,10 @@ export const ChainInlinePemDrawer = memo(function ChainInlinePemDrawer({
 
   return (
     <section className={`glass-panel ${styles.pemPanel}`}>
-      <h2 className={styles.pemTitle}>{t('app.formatConverter.certLabel', 'Certificate (PEM)')}</h2>
+      <h2 className={styles.pemTitle}>{t('app.chain.pastePemTitle', 'Paste PEM Certificates')}</h2>
       <div className="form-group">
         <label htmlFor="chain-add-pem-textarea" className="form-label">
-          {t('app.ocsp.inputLabel', 'Certificate (PEM / DER)')}
+          {t('app.chain.pemInputLabel', 'Certificate(s) in PEM format')}
         </label>
         <textarea
           id="chain-add-pem-textarea"

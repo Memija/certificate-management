@@ -439,6 +439,10 @@
       "extensions": "Ekstenzije",
       "viewPem": "Prikaži PEM",
       "hidePem": "Sakrij PEM",
+      "pastePem": "Zalijepi PEM",
+      "pastePemTitle": "Zalijepi PEM certifikate",
+      "pemInputLabel": "Certifikat(i) u PEM formatu",
+      "loadPem": "Učitaj PEM",
       "closeInspector": "Zatvori inspektor",
       "configured": "Konfigurisano",
       "roles": {
@@ -1528,6 +1532,7 @@
     "loadMore": "Prikaži više",
     "close": "Zatvori obavještenje",
     "tryExamples": "Isprobaj testne primjere:",
-    "sample": "Primjer"
+    "sample": "Primjer",
+    "countrySuggestions": "Prijedlozi koda države"
   }
 }

@@ -31,9 +31,14 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 1rem;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
   margin-bottom: 1.15rem;
+}
+
+.modalHeaderContent {
+  flex: 1;
+  min-width: 0;
 }
 
 .modalBadges {
@@ -55,7 +60,11 @@
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.modalCloseBtn {
+  flex-shrink: 0;
 }
 
 .modalTabsBar {
@@ -187,6 +196,8 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .pfxIconWrap {

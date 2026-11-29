@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle, Upload, Zap } from 'lucide-react'
 
+import { CountryCodeAutocomplete } from '@/components/shared'
 import { getCountryName, isValidCountryCode } from '@/data/country-codes'
 import type { CsrFieldErrors } from '@/types'
 
@@ -45,7 +46,6 @@ interface EditorInputFieldProps {
   value: string
   placeholder: string
   error?: string
-  successText?: string
   onChange: (nextVal: string) => void
 }
 
@@ -58,7 +58,6 @@ function EditorInputField({
   value,
   placeholder,
   error,
-  successText,
   onChange,
 }: EditorInputFieldProps) {
   return (
@@ -79,12 +78,6 @@ function EditorInputField({
         <div className={styles.fieldError}>
           <AlertTriangle size={13} className={styles.shrinkZero} aria-hidden="true" />
           <span>{error}</span>
-        </div>
-      )}
-      {successText && (
-        <div className={styles.fieldSuccess}>
-          <CheckCircle size={13} className={styles.shrinkZero} aria-hidden="true" />
-          <span>{successText}</span>
         </div>
       )}
     </div>
@@ -209,16 +202,30 @@ export function CsrEditorFormFields({
             error={fieldErrors.ou}
             onChange={(val) => onSubjectChange('ou', val)}
           />
-          <EditorInputField
-            id="csr-editor-country"
-            label={t('app.csr.editor.country', 'Country Code (C)')}
-            maxLength={2}
-            value={subject.country}
-            placeholder={t('app.csr.editor.countryPlaceholder', 'e.g. US (2 letters)')}
-            error={fieldErrors.country}
-            successText={validCountryName}
-            onChange={(val) => onSubjectChange('country', val.toUpperCase())}
-          />
+          <div className={`form-group ${styles.fieldGroup}`}>
+            <label htmlFor="csr-editor-country" className={`form-label ${styles.compactLabel}`}>
+              {t('app.csr.editor.country', 'Country Code (C)')}
+            </label>
+            <CountryCodeAutocomplete
+              id="csr-editor-country"
+              value={subject.country}
+              placeholder={t('app.csr.editor.countryPlaceholder', 'e.g. US (2 letters)')}
+              className={fieldErrors.country ? styles.inputError : undefined}
+              onChange={(val) => onSubjectChange('country', val)}
+            />
+            {fieldErrors.country && (
+              <div className={styles.fieldError}>
+                <AlertTriangle size={13} className={styles.shrinkZero} aria-hidden="true" />
+                <span>{fieldErrors.country}</span>
+              </div>
+            )}
+            {validCountryName && (
+              <div className={styles.fieldSuccess}>
+                <CheckCircle size={13} className={styles.shrinkZero} aria-hidden="true" />
+                <span>{validCountryName}</span>
+              </div>
+            )}
+          </div>
           <EditorInputField
             id="csr-editor-state"
             label={t('app.csr.editor.state', 'State / Province (ST)')}

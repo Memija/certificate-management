@@ -436,6 +436,10 @@
       "extensions": "Extensions",
       "viewPem": "View PEM",
       "hidePem": "Hide PEM",
+      "pastePem": "Paste PEM",
+      "pastePemTitle": "Paste PEM Certificates",
+      "pemInputLabel": "Certificate(s) in PEM format",
+      "loadPem": "Load PEM",
       "closeInspector": "Close Inspector",
       "configured": "Configured",
       "roles": {
@@ -1524,6 +1528,7 @@
     "loadMore": "Show More",
     "close": "Close notification",
     "tryExamples": "Try Test Examples:",
-    "sample": "Sample"
+    "sample": "Sample",
+    "countrySuggestions": "Country code suggestions"
   }
 }

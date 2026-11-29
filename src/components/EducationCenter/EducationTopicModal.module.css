@@ -55,6 +55,10 @@
   padding-bottom: 1rem;
   gap: 1rem;
 }
+.headerContent {
+  flex: 1;
+  min-width: 0;
+}
 .badgeRow {
   display: flex;
   align-items: center;

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Check, FileKey, RefreshCw, Zap } from 'lucide-react'
 
-import { ModuleHeader, useToast } from '@/components/shared'
+import { CountryCodeAutocomplete, ModuleHeader, useToast } from '@/components/shared'
 import { getCountryName, isValidCountryCode } from '@/data/country-codes'
 import { useAppStore } from '@/store'
 import type { AppMode } from '@/types'
@@ -372,22 +372,20 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
                 <label htmlFor="keygen-country" className={`form-label ${styles.alignedLabel}`}>
                   {t('app.keyGenerator.country', 'Country (C)')}
                 </label>
-                <input
+                <CountryCodeAutocomplete
                   id="keygen-country"
-                  type="text"
                   value={country}
-                  maxLength={2}
-                  onChange={(e) => clearErrorAndSet(setCountry)(e.target.value.toUpperCase())}
-                  className={`form-input ${
-                    isCountryInvalid ? styles.inputInvalid : isCountryValid ? styles.inputValid : ''
-                  }`}
                   placeholder={t('app.keyGenerator.countryPlaceholder', 'US')}
+                  className={
+                    isCountryInvalid ? styles.inputInvalid : isCountryValid ? styles.inputValid : ''
+                  }
+                  onChange={clearErrorAndSet(setCountry)}
                 />
                 {isCountryInvalid && (
                   <div className={styles.feedbackDanger}>
                     <AlertTriangle size={14} className={styles.shrinkZero} aria-hidden="true" />
                     <span>
-                      {trimmedCountry.length < 2
+                      {trimmedCountry.length !== 2
                         ? t(
                             'app.keyGenerator.countryLengthError',
                             'Country Code must be a 2-letter ISO 3166-1 alpha-2 code (e.g. US, DE, GB).',

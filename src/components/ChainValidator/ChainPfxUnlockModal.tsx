@@ -74,7 +74,7 @@ export const ChainPfxUnlockModal = memo(function ChainPfxUnlockModal({
           </div>
           <button
             type="button"
-            className="btn btn-secondary btn-sm btn-icon"
+            className={`btn btn-secondary btn-sm btn-icon ${styles.modalCloseBtn}`}
             onClick={() => {
               if (!state.loading) {
                 onClose()

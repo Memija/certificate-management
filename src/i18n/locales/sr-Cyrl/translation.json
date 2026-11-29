@@ -439,6 +439,10 @@
       "extensions": "Екстензије",
       "viewPem": "Прикажи PEM",
       "hidePem": "Сакриј PEM",
+      "pastePem": "Налепи PEM",
+      "pastePemTitle": "Налепи PEM сертификате",
+      "pemInputLabel": "Сертификат(и) у PEM формату",
+      "loadPem": "Учитај PEM",
       "closeInspector": "Затвори инспектор",
       "configured": "Конфигурисано",
       "roles": {
@@ -1528,6 +1532,7 @@
     "loadMore": "Прикажи више",
     "close": "Затвори обавештење",
     "tryExamples": "Испробај тестне примере:",
-    "sample": "Пример"
+    "sample": "Пример",
+    "countrySuggestions": "Предлози кода државе"
   }
 }

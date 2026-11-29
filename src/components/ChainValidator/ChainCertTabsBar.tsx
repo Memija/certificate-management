@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, FileText, GitFork, Globe, Shield, ShieldCheck, X } from 'lucide-react'
+import { AlertTriangle, GitFork, Globe, Shield, ShieldCheck, X } from 'lucide-react'
 
 import type { ChainNode, ChainValidationSummary } from './chain-validator-logic'
 import { getNodeRole, getSubjectCN, isCertExpired } from './chain-validator-logic'
@@ -69,21 +69,17 @@ export const ChainStatusSummaryBanner = memo(function ChainStatusSummaryBanner({
 export interface ChainCertTabsBarProps {
   allNodes: ChainNode[]
   effectiveActiveNodeId: string | 'all' | null
-  showPemPaste: boolean
   onSelectFullChain: () => void
   onSelectNode: (nodeId: string) => void
   onRemoveNode: (nodeId: string) => void
-  onTogglePemPaste: () => void
 }
 
 export const ChainCertTabsBar = memo(function ChainCertTabsBar({
   allNodes,
   effectiveActiveNodeId,
-  showPemPaste,
   onSelectFullChain,
   onSelectNode,
   onRemoveNode,
-  onTogglePemPaste,
 }: ChainCertTabsBarProps) {
   const { t } = useTranslation()
 
@@ -151,16 +147,6 @@ export const ChainCertTabsBar = memo(function ChainCertTabsBar({
           </div>
         )
       })}
-
-      <button
-        type="button"
-        onClick={onTogglePemPaste}
-        className="btn btn-outline btn-sm"
-        aria-expanded={showPemPaste}
-      >
-        <FileText size={13} aria-hidden="true" />
-        <span>PEM</span>
-      </button>
     </div>
   )
 })

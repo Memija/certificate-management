@@ -188,7 +188,7 @@ function CsrEditorDialogContent({
           </div>
           <button
             type="button"
-            className="btn btn-secondary btn-sm btn-icon"
+            className={`btn btn-secondary btn-sm btn-icon ${styles.headerCloseBtn}`}
             onClick={onClose}
             disabled={generating}
             aria-label={closeLabel}

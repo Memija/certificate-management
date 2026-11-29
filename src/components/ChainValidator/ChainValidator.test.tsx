@@ -338,7 +338,7 @@ describe('ChainValidator component', () => {
     render(<ChainValidator onNavigate={onNavigate} />)
 
     // 1. Empty PEM error
-    fireEvent.click(screen.getByRole('button', { name: /View PEM/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Load PEM/i }))
     const emptyAlert = screen.getByRole('alert')
     expect(emptyAlert).toBeInTheDocument()
 
@@ -347,13 +347,13 @@ describe('ChainValidator component', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
     // 2. CSR pasted -> suggests CSR Inspector navigation
-    const pemTextarea = screen.getByLabelText(/Certificate \(PEM \/ DER\)/i)
+    const pemTextarea = screen.getByLabelText(/Certificate\(s\) in PEM format/i)
     fireEvent.change(pemTextarea, {
       target: {
         value: '-----BEGIN CERTIFICATE REQUEST-----\nMIIB\n-----END CERTIFICATE REQUEST-----',
       },
     })
-    fireEvent.click(screen.getByRole('button', { name: /View PEM/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Load PEM/i }))
     fireEvent.click(screen.getByRole('button', { name: /Open in CSR Inspector/i }))
     expect(onNavigate).toHaveBeenCalledWith('csr-inspector')
 
@@ -361,7 +361,7 @@ describe('ChainValidator component', () => {
     fireEvent.change(pemTextarea, {
       target: { value: '-----BEGIN X509 CRL-----\nMIIB\n-----END X509 CRL-----' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /View PEM/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Load PEM/i }))
     fireEvent.click(screen.getByRole('button', { name: /Open in CRL Inspector/i }))
     expect(onNavigate).toHaveBeenCalledWith('crl-inspector')
 
@@ -369,20 +369,24 @@ describe('ChainValidator component', () => {
     fireEvent.change(pemTextarea, {
       target: { value: '-----BEGIN CERTIFICATE-----\nNOT_VALID_ASN1\n-----END CERTIFICATE-----' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /View PEM/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Load PEM/i }))
     expect(screen.getByRole('alert')).toHaveTextContent(/Invalid PEM/i)
 
     // 5. Valid RFC 5280 AKI/SKI PEM bundle paste -> displays AKI = SKI badge in tree & modal
     const { rootPem, interPem } = createRfc5280AkiSkiChainPems()
     fireEvent.change(pemTextarea, { target: { value: `${rootPem}\n${interPem}` } })
-    fireEvent.click(screen.getByRole('button', { name: /View PEM/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Load PEM/i }))
     expect(screen.getByText(/Valid Complete Trust Hierarchy/i)).toBeInTheDocument()
     expect(screen.getByText('AKI = SKI')).toBeInTheDocument()
 
-    // 6. Toggle inline PEM drawer while certs are loaded
-    fireEvent.click(screen.getByRole('button', { name: /^PEM$/i }))
+    // 6. Toggle inline PEM drawer from header toolbar while certs are loaded
+    const pastePemBtn = screen.getByRole('button', { name: /Paste PEM/i })
+    expect(pastePemBtn).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(pastePemBtn)
+    expect(pastePemBtn).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+    expect(pastePemBtn).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('uploads PEM files, handles drag-and-drop, invalid uploads, and unlocks password-protected PFX files', async () => {
@@ -455,7 +459,7 @@ describe('ChainValidator component', () => {
     render(<ChainValidator />)
 
     // Type into empty-state PEM textarea and click Clear
-    const pemTextarea = screen.getByLabelText(/Certificate \(PEM \/ DER\)/i)
+    const pemTextarea = screen.getByLabelText(/Certificate\(s\) in PEM format/i)
     fireEvent.change(pemTextarea, { target: { value: 'draft text' } })
     fireEvent.click(screen.getByRole('button', { name: /^Clear$/i }))
     expect(pemTextarea).toHaveValue('')
@@ -507,8 +511,8 @@ describe('ChainValidator component', () => {
     expiredCert.sign(expiredKeys.privateKey, forge.md.sha256.create())
     const expiredPem = forge.pki.certificateToPem(expiredCert)
 
-    fireEvent.click(screen.getByRole('button', { name: /^PEM$/i }))
-    const inlineTextarea = screen.getByLabelText(/Certificate \(PEM \/ DER\)/i)
+    fireEvent.click(screen.getByRole('button', { name: /Paste PEM/i }))
+    const inlineTextarea = screen.getByLabelText(/Certificate\(s\) in PEM format/i)
     fireEvent.change(inlineTextarea, { target: { value: expiredPem } })
     const drawerSection = inlineTextarea.closest('section')!
     fireEvent.click(within(drawerSection).getByRole('button', { name: /Add Certs/i }))
