@@ -113,6 +113,9 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
   const [error, setError] = useState('')
 
   const handleSelectPreset = (preset: KeyGeneratorPreset): void => {
+    if (activePreset === preset.id) {
+      return
+    }
     setActivePreset(preset.id)
     setCn(preset.cn)
     setOrg(preset.org)
@@ -122,6 +125,8 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
     setCountry(preset.country)
     setKeySize(preset.keySize)
     setOutputType(preset.outputType)
+    setGeneratedKey('')
+    setGeneratedOutput('')
     setError('')
   }
 
@@ -440,6 +445,8 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
                   onChange={(e) => {
                     setOutputType(e.target.value === 'self-signed' ? 'self-signed' : 'csr')
                     setActivePreset(null)
+                    setGeneratedKey('')
+                    setGeneratedOutput('')
                   }}
                   className="form-select"
                 >

@@ -129,33 +129,37 @@ export function PemDerConverterTab({
 
         <div className={styles.pemDerBody}>
           <div className={`form-group ${styles.noMarginGroup}`}>
-            <label htmlFor="pem-der-source-file" className="form-label">
-              {t('app.formatConverter.selectSourceFile', 'Select Source File')}
-            </label>
+            {!file && (
+              <label htmlFor="pem-der-source-file" className="form-label">
+                {t('app.formatConverter.selectSourceFile', 'Select Source File')}
+              </label>
+            )}
             <div
               className={`${styles.dropArea} ${isDragging ? styles.dropAreaDragging : ''}`}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-              <input
-                id="pem-der-source-file"
-                type="file"
-                ref={fileInputRef}
-                accept={ALLOWED_SOURCE_EXTENSIONS.join(',')}
-                onChange={handleFileUpload}
-                className={styles.hiddenFileInput}
-              />
-              <button
-                type="button"
-                className={`btn btn-secondary ${styles.chooseFileBtn}`}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload size={16} aria-hidden="true" />
-                <span>{t('app.formatConverter.chooseFile', 'Choose PEM or DER File...')}</span>
-              </button>
-
-              {file && (
+              {!file ? (
+                <>
+                  <input
+                    id="pem-der-source-file"
+                    type="file"
+                    ref={fileInputRef}
+                    accept={ALLOWED_SOURCE_EXTENSIONS.join(',')}
+                    onChange={handleFileUpload}
+                    className={styles.hiddenFileInput}
+                  />
+                  <button
+                    type="button"
+                    className={`btn btn-secondary ${styles.chooseFileBtn}`}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={16} aria-hidden="true" />
+                    <span>{t('app.formatConverter.chooseFile', 'Choose PEM or DER File...')}</span>
+                  </button>
+                </>
+              ) : (
                 <div className={styles.stagedFileCard}>
                   <div className={styles.stagedFileInfo}>
                     {isBinary ? (
@@ -207,81 +211,43 @@ export function PemDerConverterTab({
             </div>
           </div>
 
-          <div className={styles.converterGrid}>
-            <div className={`${styles.colHeader} ${styles.colHeader1}`}>
-              <label htmlFor="pem-der-content-type" className={`form-label ${styles.colLabel}`}>
-                {t('app.formatConverter.contentType', 'Content Type')}
-              </label>
-              {file && (
-                <span className={styles.autoDetectedBadge}>
-                  <CheckCircle2 size={11} aria-hidden="true" />
-                  <span>{t('app.formatConverter.autoDetected', 'Auto-detected')}</span>
-                </span>
-              )}
-            </div>
+          {file && (
+            <div className={`animate-fade-in ${styles.converterGrid}`}>
+              <div className={styles.summaryField}>
+                <div className={styles.colHeader}>
+                  <span className={`form-label ${styles.colLabel}`}>
+                    {t('app.formatConverter.contentType', 'Content Type')}
+                  </span>
+                  <span className={styles.autoDetectedBadge}>
+                    <CheckCircle2 size={11} aria-hidden="true" />
+                    <span>{t('app.formatConverter.autoDetected', 'Auto-detected')}</span>
+                  </span>
+                </div>
+                <div className={styles.readOnlyField}>
+                  {convertType === 'cert'
+                    ? t('app.formatConverter.typeCert', 'Certificate (X.509)')
+                    : t('app.formatConverter.typeKey', 'Private Key (RSA)')}
+                </div>
+              </div>
 
-            <div className={`${styles.colHeader} ${styles.colHeader2}`}>
-              <label htmlFor="pem-der-target-format" className={`form-label ${styles.colLabel}`}>
-                {t('app.formatConverter.targetFormat', 'Target Output Format')}
-              </label>
-              {file && (
-                <span className={styles.autoDetectedBadge}>
-                  <CheckCircle2 size={11} aria-hidden="true" />
-                  <span>{t('app.formatConverter.autoSelected', 'Auto-selected')}</span>
-                </span>
-              )}
+              <div className={styles.summaryField}>
+                <div className={styles.colHeader}>
+                  <span className={`form-label ${styles.colLabel}`}>
+                    {t('app.formatConverter.targetFormat', 'Target Output Format')}
+                  </span>
+                  <span className={styles.autoDetectedBadge}>
+                    <CheckCircle2 size={11} aria-hidden="true" />
+                    <span>{t('app.formatConverter.autoSelected', 'Auto-selected')}</span>
+                  </span>
+                </div>
+                <div className={styles.readOnlyField}>
+                  {outputFormat === 'der'
+                    ? t('app.formatConverter.formatDer', 'DER (Raw Binary)')
+                    : t('app.formatConverter.formatPem', 'PEM (Base64 ASCII)')}
+                </div>
+              </div>
             </div>
-
-            <div className={`${styles.inputCol} ${styles.inputCol1}`}>
-              <select
-                id="pem-der-content-type"
-                className={`form-select ${styles.readOnlySelect} ${
-                  file ? styles.readOnlySelectLoaded : ''
-                }`}
-                value={file ? convertType : ''}
-                disabled
-              >
-                {!file ? (
-                  <option value="">
-                    {t('app.formatConverter.autoDetectWaiting', 'Auto-detected on upload')}
-                  </option>
-                ) : convertType === 'cert' ? (
-                  <option value="cert">
-                    {t('app.formatConverter.typeCert', 'Certificate (X.509)')}
-                  </option>
-                ) : (
-                  <option value="key">
-                    {t('app.formatConverter.typeKey', 'Private Key (RSA)')}
-                  </option>
-                )}
-              </select>
-            </div>
-
-            <div className={`${styles.inputCol} ${styles.inputCol2}`}>
-              <select
-                id="pem-der-target-format"
-                className={`form-select ${styles.readOnlySelect} ${
-                  file ? styles.readOnlySelectLoaded : ''
-                }`}
-                value={file ? outputFormat : ''}
-                disabled
-              >
-                {!file ? (
-                  <option value="">
-                    {t('app.formatConverter.autoTargetWaiting', 'Auto-selected on upload')}
-                  </option>
-                ) : outputFormat === 'der' ? (
-                  <option value="der">
-                    {t('app.formatConverter.formatDer', 'DER (Raw Binary)')}
-                  </option>
-                ) : (
-                  <option value="pem">
-                    {t('app.formatConverter.formatPem', 'PEM (Base64 ASCII)')}
-                  </option>
-                )}
-              </select>
-            </div>
-          </div>
+          )}
         </div>
 
         <div className={styles.actionRow}>

@@ -129,10 +129,7 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
     executeMatch(preset.certOrCsr, preset.privateKey)
   }
 
-  const handleClear = (): void => {
-    setActivePreset(null)
-    setCertInput('')
-    setKeyInput('')
+  const resetEvaluation = (): void => {
     setCertStatus(null)
     setCertIsError(false)
     setKeyStatus(null)
@@ -140,6 +137,13 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
     setCertInfo(null)
     setKeyInfo(null)
     setMatchResult(null)
+  }
+
+  const handleClear = (): void => {
+    setActivePreset(null)
+    setCertInput('')
+    setKeyInput('')
+    resetEvaluation()
   }
 
   const certHeadingLabel = t('app.keyMatcher.certOrCsr', 'Certificate or CSR (PEM)')
@@ -195,6 +199,9 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
             onChange={(e) => {
               setCertInput(e.target.value)
               setActivePreset(null)
+              if (matchResult !== null) {
+                resetEvaluation()
+              }
             }}
             placeholder={'-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----'}
           />
@@ -234,6 +241,9 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
             onChange={(e) => {
               setKeyInput(e.target.value)
               setActivePreset(null)
+              if (matchResult !== null) {
+                resetEvaluation()
+              }
             }}
             placeholder={'-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----'}
           />
@@ -257,17 +267,19 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
         </div>
       </div>
 
-      <div className={styles.verifyRow}>
-        <button
-          type="button"
-          className={`btn ${styles.verifyBtn}`}
-          onClick={handleMatch}
-          disabled={!certInput || !keyInput}
-        >
-          <Key size={18} aria-hidden="true" />
-          <span>{t('app.keyMatcher.verifyMatch', 'Verify Modulus Match')}</span>
-        </button>
-      </div>
+      {matchResult === null && (
+        <div className={styles.verifyRow}>
+          <button
+            type="button"
+            className={`btn ${styles.verifyBtn}`}
+            onClick={handleMatch}
+            disabled={!certInput || !keyInput}
+          >
+            <Key size={18} aria-hidden="true" />
+            <span>{t('app.keyMatcher.verifyMatch', 'Verify Modulus Match')}</span>
+          </button>
+        </div>
+      )}
 
       {matchResult !== null && (
         <div

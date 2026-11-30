@@ -185,7 +185,7 @@ describe('KeyGenerator', () => {
     spy.mockRestore()
   })
 
-  it('populates valid RFC 5280 subject fields, key size, and output type from sample presets', () => {
+  it('populates valid RFC 5280 subject fields, key size, and output type from sample presets and clears previous output when switching examples', async () => {
     render(<KeyGenerator />)
 
     fireEvent.click(screen.getByRole('button', { name: /Web Server TLS CSR/i }))
@@ -194,10 +194,26 @@ describe('KeyGenerator', () => {
     expect(screen.getByLabelText(/Output Type/i)).toHaveValue('csr')
     expect(screen.getByRole('button', { name: /Generate Key Pair & CSR/i })).toBeEnabled()
 
+    // Generate output for the first example, then switch examples -> stale output is cleared
+    fireEvent.click(screen.getByRole('button', { name: /Generate Key Pair & CSR/i }))
+    await waitFor(
+      () => {
+        expect(
+          (screen.getByLabelText(/Generated Private Key/i) as HTMLTextAreaElement).value,
+        ).toContain('-----BEGIN RSA PRIVATE KEY-----')
+      },
+      { timeout: 10000 },
+    )
+    expect((screen.getByLabelText(/Generated CSR/i) as HTMLTextAreaElement).value).toContain(
+      '-----BEGIN CERTIFICATE REQUEST-----',
+    )
+
     fireEvent.click(screen.getByRole('button', { name: /Enterprise Wildcard CSR/i }))
     expect(screen.getByLabelText(/Common Name \(CN\)/i)).toHaveValue('*.vault.acme-cloud.io')
     expect(screen.getByLabelText(/Key Size/i)).toHaveValue('4096')
     expect(screen.getByLabelText(/Output Type/i)).toHaveValue('csr')
+    expect(screen.getByLabelText(/Generated Private Key/i)).toHaveValue('')
+    expect(screen.getByLabelText(/Generated CSR/i)).toHaveValue('')
 
     fireEvent.click(screen.getByRole('button', { name: /Self-Signed Dev Cert/i }))
     expect(screen.getByLabelText(/Common Name \(CN\)/i)).toHaveValue(

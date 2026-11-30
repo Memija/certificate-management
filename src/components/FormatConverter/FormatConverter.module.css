@@ -104,7 +104,6 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  margin-top: 0.75rem;
   background: var(--input-bg);
   border: 1px solid var(--glass-border-subtle);
   border-radius: 8px;
@@ -163,38 +162,19 @@
 }
 .converterGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 1.25rem;
-  row-gap: 0.45rem;
-  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem 1.25rem;
+}
+.summaryField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 .colHeader {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 2rem;
-  padding-bottom: 0.1rem;
-}
-.colHeader1 {
-  grid-column: 1;
-  grid-row: 1;
-}
-.colHeader2 {
-  grid-column: 2;
-  grid-row: 1;
-}
-.inputCol {
-  display: flex;
-  flex-direction: column;
-}
-.inputCol1 {
-  grid-column: 1;
-  grid-row: 2;
-}
-.inputCol2 {
-  grid-column: 2;
-  grid-row: 2;
 }
 .colLabel {
   margin: 0;
@@ -213,13 +193,14 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
-.readOnlySelect {
-  cursor: default;
-  background: var(--bg-secondary);
+.readOnlyField {
   width: 100%;
-}
-.readOnlySelectLoaded {
-  border-color: var(--info-border);
+  font: 500 0.9rem var(--font-body);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--info-border);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
 }
 .twoColGrid {
   display: grid;
@@ -295,27 +276,4 @@
   background: var(--success-bg);
   border-color: var(--success-border);
   color: var(--success-color);
-}
-@media (max-width: 580px) {
-  .converterGrid {
-    grid-template-columns: 1fr;
-    row-gap: 0.35rem;
-  }
-  .colHeader1 {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .inputCol1 {
-    grid-column: 1;
-    grid-row: 2;
-    margin-bottom: 0.85rem;
-  }
-  .colHeader2 {
-    grid-column: 1;
-    grid-row: 3;
-  }
-  .inputCol2 {
-    grid-column: 1;
-    grid-row: 4;
-  }
 }

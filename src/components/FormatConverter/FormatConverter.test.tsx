@@ -62,10 +62,11 @@ describe('FormatConverter', () => {
     }
     expect(container.querySelector('[style]')).toBeNull()
 
-    // Accessible labels on form controls
+    // Accessible labels on form controls (no disabled select dropdowns)
     expect(screen.getByLabelText('Select Source File')).toBeInTheDocument()
-    expect(screen.getByLabelText('Content Type')).toBeDisabled()
-    expect(screen.getByLabelText('Target Output Format')).toBeDisabled()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByText('Content Type')).not.toBeInTheDocument()
+    expect(screen.queryByText('Target Output Format')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Convert & Download/i })).toBeDisabled()
   })
 
@@ -75,9 +76,15 @@ describe('FormatConverter', () => {
     // 1. Cert (PEM -> DER)
     fireEvent.click(screen.getByRole('button', { name: /Cert \(PEM → DER\)/i }))
     expect(screen.getByText('sample_webserver_cert.pem')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Select Source File')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Choose PEM or DER File/i }),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('PEM (Text)')).toBeInTheDocument()
     expect(screen.getByText('Auto-detected')).toBeInTheDocument()
     expect(screen.getByText('Auto-selected')).toBeInTheDocument()
+    expect(screen.getByText('DER (Raw Binary)')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(container.querySelector('[style]')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Convert & Download/i }))
@@ -110,6 +117,7 @@ describe('FormatConverter', () => {
     // Remove file via icon-only button
     fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
     expect(screen.queryByText('sample_rsa_key.der')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Select Source File')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Convert & Download/i })).toBeDisabled()
   })
 

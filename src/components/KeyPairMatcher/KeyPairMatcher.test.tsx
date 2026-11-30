@@ -47,6 +47,7 @@ describe('KeyPairMatcher', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: /Cryptographic Modulus Comparison/i }),
     ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Verify Modulus Match/i })).not.toBeInTheDocument()
 
     // Switch to Matching CSR + Key preset
     fireEvent.click(screen.getByRole('button', { name: /Matching CSR \+ Key/i }))
@@ -57,6 +58,7 @@ describe('KeyPairMatcher', () => {
         name: /The Private Key matches the Certificate\/CSR!/i,
       }),
     ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Verify Modulus Match/i })).not.toBeInTheDocument()
   })
 
   it('detects mismatched key pairs and clears both inputs cleanly', () => {
@@ -113,5 +115,10 @@ describe('KeyPairMatcher', () => {
         name: /The Private Key matches the Certificate\/CSR!/i,
       }),
     ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Verify Modulus Match/i })).not.toBeInTheDocument()
+
+    // Editing either input after a match clears the stale verdict and restores the verify button
+    fireEvent.change(keyTextarea, { target: { value: `${SAMPLE_MATCHING_KEY_PEM}\n` } })
+    expect(screen.getByRole('button', { name: /Verify Modulus Match/i })).toBeEnabled()
   })
 })
