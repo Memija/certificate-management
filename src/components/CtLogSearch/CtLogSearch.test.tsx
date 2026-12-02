@@ -233,6 +233,81 @@ describe('CtLogSearch', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('prevents concurrent overlapping searches and enforces a 30s cooldown that resets when the domain changes', async () => {
+    vi.useFakeTimers()
+    let resolveSearch!: (value: { data: CtEntry[]; provider: string; rateLimited: boolean }) => void
+    const pendingSearch = new Promise<{ data: CtEntry[]; provider: string; rateLimited: boolean }>(
+      (resolve) => {
+        resolveSearch = resolve
+      },
+    )
+
+    const fetchSpy = vi
+      .spyOn(apiClient, 'fetchLocalApiJson')
+      .mockReturnValueOnce(pendingSearch)
+      .mockResolvedValueOnce({
+        data: [makeEntry({ id: 9001, common_name: 'github.com' })],
+        provider: 'crt.sh',
+        rateLimited: false,
+      })
+
+    const { container } = render(<CtLogSearch />)
+    const githubPreset = container.querySelector('#ct-preset-github-com') as HTMLButtonElement
+    const input = screen.getByLabelText('Domain / Subdomain Query')
+
+    fireEvent.click(githubPreset)
+
+    // While searching, presets and submit button are disabled and rapid Enter presses are ignored
+    expect(screen.getByRole('button', { name: /Searching Logs\.\.\./i })).toBeDisabled()
+    expect(githubPreset).toBeDisabled()
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveSearch({
+        data: [makeEntry({ id: 9001, common_name: 'github.com' })],
+        provider: 'crt.sh',
+        rateLimited: false,
+      })
+      await Promise.resolve()
+    })
+
+    // Enters 30s cooldown immediately after results are obtained
+    expect(screen.getByRole('button', { name: /Search again in 30s/i })).toBeDisabled()
+
+    // Repeated Enter submits or re-clicking the same preset during cooldown are blocked
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.click(githubPreset)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    // Counts down cleanly and unlocks after 30s
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(screen.getByRole('button', { name: /Search again in 20s/i })).toBeDisabled()
+
+    act(() => {
+      vi.advanceTimersByTime(20_000)
+    })
+    const readyBtn = screen.getByRole('button', { name: /Search CT Logs/i })
+    expect(readyBtn).not.toBeDisabled()
+
+    // Searching again starts a fresh 30s cooldown, which resets completely when editing the domain
+    await act(async () => {
+      fireEvent.click(readyBtn)
+      await Promise.resolve()
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: /Search again in 30s/i })).toBeDisabled()
+
+    fireEvent.change(input, { target: { value: 'cloudflare.com' } })
+    expect(screen.getByRole('button', { name: /Search CT Logs/i })).not.toBeDisabled()
+
+    // Returning to github.com stays unlocked because changing the domain reset the timer
+    fireEvent.change(input, { target: { value: 'github.com' } })
+    expect(screen.getByRole('button', { name: /Search CT Logs/i })).not.toBeDisabled()
+  })
+
   it('deduplicates entries by serial/ID and formats issuer DN variants', () => {
     const a = makeEntry({ id: 1, serial_number: 'AB12', not_before: '2025-01-01T00:00:00' })
     const dupSerial = makeEntry({

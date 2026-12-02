@@ -737,6 +737,8 @@
       "placeholder": "нпр. google.com, github.com или *.wikipedia.org",
       "searchBtn": "Претражи CT Записе",
       "searchingBtn": "Претражујем записе...",
+      "searchCooldown": "Поновна претрага за {{seconds}}s",
+      "cooldownHint": "Недавно претражено. Измените домен да бисте одмах претражили други циљ.",
       "clearBtn": "Очисти",
       "tryExamples": "Испробајте примере:",
       "foundCount": "Пронађено <0>{{count}}</0> сертификата за <1>{{domain}}</1>",
@@ -1139,6 +1141,8 @@
       "portLabel": "Порт",
       "scanButton": "Скенирај Крајњу Тачку",
       "scanning": "Скенирање...",
+      "rescanCooldown": "Поновно скенирање за {{seconds}}s",
+      "cooldownHint": "Недавно скенирано. Измените хост или порт да бисте одмах скенирали другу крајњу тачку.",
       "quickPresets": "Брзи шаблони:",
       "errors": {
         "hostRequired": "Хост је обавезан",

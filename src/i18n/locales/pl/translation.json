@@ -741,6 +741,8 @@
       "placeholder": "np. google.com, github.com lub *.wikipedia.org",
       "searchBtn": "Szukaj w logach CT",
       "searchingBtn": "Wyszukiwanie logów...",
+      "searchCooldown": "Szukaj ponownie za {{seconds}}s",
+      "cooldownHint": "Niedawno wyszukiwano. Zmień domenę, aby natychmiast wyszukać inny cel.",
       "clearBtn": "Wyczyść",
       "tryExamples": "Wypróbuj przykłady:",
       "foundCount": "Znaleziono <0>{{count}}</0> certyfikatów dla <1>{{domain}}</1>",
@@ -1143,6 +1145,8 @@
       "portLabel": "Port",
       "scanButton": "Skanuj Punkt Końcowy",
       "scanning": "Skanowanie...",
+      "rescanCooldown": "Skanuj ponownie za {{seconds}}s",
+      "cooldownHint": "Niedawno zeskanowano. Zmień host lub port, aby natychmiast zeskanować inny punkt końcowy.",
       "quickPresets": "Szybkie szablony:",
       "errors": {
         "hostRequired": "Host jest wymagany",

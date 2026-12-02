@@ -1,10 +1,11 @@
 import type React from 'react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Globe, RefreshCw, Search, Trash2, XCircle } from 'lucide-react'
+import { Clock, Globe, RefreshCw, Search, Trash2, XCircle } from 'lucide-react'
 
 import { ModuleHeader, type SamplePresetItem, SamplePresetsBar } from '@/components/shared'
 import { CT_LOG_PRESETS } from '@/data/ct-log-samples'
+import { useActionCooldown } from '@/hooks/useActionCooldown'
 import type { AppMode, CtEntry, CtLogPreset, CtLogProvider } from '@/types'
 import { fetchLocalApiJson } from '@/utils/api-client'
 
@@ -29,6 +30,13 @@ interface LocalCtApiResponse {
   rateLimited?: boolean
 }
 
+const CT_SEARCH_COOLDOWN_SECONDS = 30
+
+function buildDomainTargetKey(rawDomain: string): string | null {
+  const normalized = rawDomain.trim().toLowerCase()
+  return normalized || null
+}
+
 export function CtLogSearch(_props: CtLogSearchProps = {}) {
   const { t } = useTranslation()
   const [domain, setDomain] = useState('')
@@ -44,8 +52,30 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
   const [visibleCount, setVisibleCount] = useState(CT_PAGE_SIZE)
   const [referenceTimeMs, setReferenceTimeMs] = useState<number>(() => Date.now())
 
+  const {
+    cooldownTargetKey,
+    cooldownSeconds,
+    isTargetCoolingDown: checkTargetCooldown,
+    startCooldown,
+    clearCooldown,
+  } = useActionCooldown(CT_SEARCH_COOLDOWN_SECONDS)
+
+  const isMountedRef = useRef(true)
+  const inFlightRef = useRef(false)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
   const executeSearch = useCallback(
     async (targetDomain: string, preset?: CtLogPreset): Promise<void> => {
+      if (inFlightRef.current) {
+        return
+      }
+
       const trimmed = targetDomain.trim()
       if (!trimmed) {
         setError(
@@ -57,6 +87,13 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
         return
       }
 
+      const targetKey = trimmed.toLowerCase()
+      if (checkTargetCooldown(targetKey)) {
+        return
+      }
+
+      inFlightRef.current = true
+      clearCooldown()
       setLoading(true)
       setError('')
       setSearchedDomain(trimmed)
@@ -78,6 +115,10 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
           }
         }
 
+        if (!isMountedRef.current) {
+          return
+        }
+
         const sorted = deduplicateAndSortCtEntries(response.data ?? [], preset?.sampleData)
         const resolvedProvider: CtLogProvider = response.provider ?? 'crt.sh'
 
@@ -87,8 +128,12 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
           provider: resolvedProvider,
           rateLimited: Boolean(response.rateLimited),
         })
+        startCooldown(targetKey)
       } catch (err: unknown) {
         console.warn('CT log search failed, checking sample fallback:', err)
+        if (!isMountedRef.current) {
+          return
+        }
         if (preset && preset.sampleData.length > 0) {
           setResults(deduplicateAndSortCtEntries([], preset.sampleData))
           setIsSampleData(true)
@@ -97,6 +142,7 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
             rateLimited: true,
           })
           setError('')
+          startCooldown(targetKey)
         } else {
           const fallbackError = t(
             'app.ctLog.searchFailedError',
@@ -109,10 +155,13 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
           setProviderInfo(null)
         }
       } finally {
-        setLoading(false)
+        inFlightRef.current = false
+        if (isMountedRef.current) {
+          setLoading(false)
+        }
       }
     },
-    [t],
+    [checkTargetCooldown, clearCooldown, startCooldown, t],
   )
 
   const searchLogs = (): void => {
@@ -122,7 +171,22 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
     void executeSearch(domain, matchedPreset)
   }
 
+  const handleDomainChange = (nextDomain: string): void => {
+    setDomain(nextDomain)
+    setActivePresetId(null)
+    if (cooldownTargetKey !== null && buildDomainTargetKey(nextDomain) !== cooldownTargetKey) {
+      clearCooldown()
+    }
+  }
+
   const handleSelectPreset = (preset: CtLogPreset): void => {
+    if (inFlightRef.current) {
+      return
+    }
+    const presetTargetKey = buildDomainTargetKey(preset.domain)
+    if (checkTargetCooldown(presetTargetKey)) {
+      return
+    }
     setDomain(preset.domain)
     setActivePresetId(preset.id)
     setFilterStatus('all')
@@ -131,6 +195,7 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
   }
 
   const handleClear = (): void => {
+    clearCooldown()
     setDomain('')
     setActivePresetId(null)
     setResults(null)
@@ -166,10 +231,14 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
   const clearLabel = t('app.ctLog.clearBtn', 'Clear')
   const queryTitle = t('app.ctLog.queryTitle', 'Domain / Subdomain Query')
   const hasDomainOrResults = Boolean(domain || results)
+  const currentTargetKey = buildDomainTargetKey(domain)
+  const isTargetCoolingDown =
+    cooldownSeconds > 0 && cooldownTargetKey !== null && currentTargetKey === cooldownTargetKey
+  const isSearchDisabled = loading || isTargetCoolingDown
 
   const presetItems: SamplePresetItem[] = CT_LOG_PRESETS.map((preset) => {
     const isActive =
-      activePresetId === preset.id || domain.toLowerCase() === preset.domain.toLowerCase()
+      activePresetId === preset.id || domain.trim().toLowerCase() === preset.domain.toLowerCase()
     const presetName = preset.isSpecial
       ? preset.domain
       : t(`app.ctLog.presets.${preset.id}.name`, preset.domain)
@@ -191,6 +260,7 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
       isActive,
       isSpecial: preset.isSpecial,
       isMonoLabel: Boolean(preset.isSpecial),
+      disabled: loading,
       onSelect: () => handleSelectPreset(preset),
     }
   })
@@ -233,10 +303,7 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
               id="ct-domain-query-input"
               type="text"
               value={domain}
-              onChange={(e) => {
-                setDomain(e.target.value)
-                setActivePresetId(null)
-              }}
+              onChange={(e) => handleDomainChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t(
                 'app.ctLog.placeholder',
@@ -248,7 +315,7 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
             {domain && (
               <button
                 type="button"
-                onClick={() => setDomain('')}
+                onClick={() => handleDomainChange('')}
                 className={styles.inlineClearBtn}
                 aria-label={clearLabel}
                 title={clearLabel}
@@ -262,17 +329,32 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
             type="button"
             className={`btn btn-primary ${styles.searchActionBtn}`}
             onClick={searchLogs}
-            disabled={loading}
+            disabled={isSearchDisabled}
+            title={
+              isTargetCoolingDown
+                ? t(
+                    'app.ctLog.cooldownHint',
+                    'Recently queried. Edit the domain to search a different target immediately.',
+                  )
+                : undefined
+            }
           >
             {loading ? (
               <RefreshCw size={16} className="spin" aria-hidden="true" />
+            ) : isTargetCoolingDown ? (
+              <Clock size={16} aria-hidden="true" />
             ) : (
               <Search size={16} aria-hidden="true" />
             )}
             <span>
               {loading
                 ? t('app.ctLog.searchingBtn', 'Searching Logs...')
-                : t('app.ctLog.searchBtn', 'Search CT Logs')}
+                : isTargetCoolingDown
+                  ? t('app.ctLog.searchCooldown', {
+                      seconds: cooldownSeconds,
+                      defaultValue: `Search again in ${cooldownSeconds}s`,
+                    })
+                  : t('app.ctLog.searchBtn', 'Search CT Logs')}
             </span>
           </button>
         </div>

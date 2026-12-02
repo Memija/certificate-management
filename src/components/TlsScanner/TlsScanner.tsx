@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
+  Clock,
   Globe,
   Layers,
   Lock,
@@ -17,6 +18,7 @@ import {
   SamplePresetsBar,
   useToast,
 } from '@/components/shared'
+import { useActionCooldown } from '@/hooks/useActionCooldown'
 import type { TlsScanResult } from '@/types'
 import { fetchLocalApiJson, WebApiUnavailableError } from '@/utils/api-client'
 
@@ -32,6 +34,18 @@ import { TlsChainStepper } from './TlsChainStepper'
 
 import styles from './TlsScanner.module.css'
 
+const SCAN_COOLDOWN_SECONDS = 30
+
+function buildScanTargetKey(rawHost: string, rawPort: number): string | null {
+  const parsed = parseHostInput(rawHost)
+  const normalizedHost = parsed.host.trim().toLowerCase()
+  if (!normalizedHost) {
+    return null
+  }
+  const normalizedPort = parsed.port || rawPort || 443
+  return `${normalizedHost}:${normalizedPort}`
+}
+
 export function TlsScanner() {
   const { t } = useTranslation()
   const { showToast } = useToast()
@@ -43,10 +57,23 @@ export function TlsScanner() {
   const [scanResult, setScanResult] = useState<TlsScanResult | null>(null)
   const [activeCertIdx, setActiveCertIdx] = useState(0)
   const [copiedAll, setCopiedAll] = useState(false)
+
+  const {
+    cooldownTargetKey,
+    cooldownSeconds,
+    isTargetCoolingDown: checkTargetCooldown,
+    startCooldown,
+    clearCooldown,
+  } = useActionCooldown(SCAN_COOLDOWN_SECONDS)
+
+  const isMountedRef = useRef(true)
+  const inFlightRef = useRef(false)
   const copiedAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
+    isMountedRef.current = true
     return () => {
+      isMountedRef.current = false
       if (copiedAllTimerRef.current !== null) {
         clearTimeout(copiedAllTimerRef.current)
       }
@@ -100,6 +127,10 @@ export function TlsScanner() {
   }
 
   const scan = async (overrideHost?: string, overridePort?: number): Promise<void> => {
+    if (inFlightRef.current) {
+      return
+    }
+
     const rawHost = overrideHost !== undefined ? overrideHost : host
     const rawPort = overridePort !== undefined ? overridePort : port
     const parsed = parseHostInput(rawHost)
@@ -116,6 +147,13 @@ export function TlsScanner() {
       return
     }
 
+    const targetKey = `${targetHost.toLowerCase()}:${targetPort}`
+    if (checkTargetCooldown(targetKey)) {
+      return
+    }
+
+    inFlightRef.current = true
+    clearCooldown()
     setLoading(true)
     setError('')
     setScanResult(null)
@@ -137,21 +175,51 @@ export function TlsScanner() {
         }
       }
 
+      if (!isMountedRef.current) {
+        return
+      }
+
       setScanResult({
         ...rawData,
         chain: enrichTlsChain(rawData.chain ?? []),
       })
+      startCooldown(targetKey)
     } catch (err: unknown) {
       console.error('TLS scan failed:', err)
+      if (!isMountedRef.current) {
+        return
+      }
       const message =
         err instanceof Error && err.message
           ? err.message
           : t('app.tlsScanner.errors.scanFailed', 'Failed to scan endpoint')
       setError(message)
     } finally {
-      setLoading(false)
+      inFlightRef.current = false
+      if (isMountedRef.current) {
+        setLoading(false)
+      }
     }
   }
+
+  const handleHostChange = (nextHost: string): void => {
+    setHost(nextHost)
+    if (cooldownTargetKey !== null && buildScanTargetKey(nextHost, port) !== cooldownTargetKey) {
+      clearCooldown()
+    }
+  }
+
+  const handlePortChange = (nextPort: number): void => {
+    setPort(nextPort)
+    if (cooldownTargetKey !== null && buildScanTargetKey(host, nextPort) !== cooldownTargetKey) {
+      clearCooldown()
+    }
+  }
+
+  const currentTargetKey = buildScanTargetKey(host, port)
+  const isTargetCoolingDown =
+    cooldownSeconds > 0 && cooldownTargetKey !== null && currentTargetKey === cooldownTargetKey
+  const isSubmitDisabled = loading || isTargetCoolingDown
 
   const authErrorInfo = scanResult ? formatAuthError(scanResult.authorizationError, t) : null
 
@@ -161,6 +229,7 @@ export function TlsScanner() {
     label: preset.label,
     isMonoLabel: true,
     isSpecial: preset.isSpecial,
+    disabled: loading,
     badge:
       preset.badge && preset.badgeType
         ? preset.badgeKey
@@ -169,8 +238,11 @@ export function TlsScanner() {
         : undefined,
     badgeTone: preset.badgeType,
     title: `${preset.host}:${preset.port}`,
-    isActive: host === preset.host,
+    isActive: host.trim().toLowerCase() === preset.host && port === preset.port,
     onSelect: () => {
+      if (inFlightRef.current) {
+        return
+      }
       setHost(preset.host)
       setPort(preset.port)
       void scan(preset.host, preset.port)
@@ -210,7 +282,7 @@ export function TlsScanner() {
               type="text"
               className="form-input"
               value={host}
-              onChange={(e) => setHost(e.target.value)}
+              onChange={(e) => handleHostChange(e.target.value)}
               placeholder={t(
                 'app.tlsScanner.hostPlaceholder',
                 'e.g. google.com or https://api.github.com',
@@ -229,7 +301,7 @@ export function TlsScanner() {
               max={65535}
               className="form-input"
               value={port}
-              onChange={(e) => setPort(Number(e.target.value))}
+              onChange={(e) => handlePortChange(Number(e.target.value))}
               placeholder="443"
             />
           </div>
@@ -238,17 +310,32 @@ export function TlsScanner() {
             id="tls-scanner-submit-btn"
             type="submit"
             className={`btn btn-primary ${styles.submitBtn}`}
-            disabled={loading}
+            disabled={isSubmitDisabled}
+            title={
+              isTargetCoolingDown
+                ? t(
+                    'app.tlsScanner.cooldownHint',
+                    'Recently scanned. Edit the host or port to scan a different endpoint immediately.',
+                  )
+                : undefined
+            }
           >
             {loading ? (
               <RefreshCw size={16} className="spin" aria-hidden="true" />
+            ) : isTargetCoolingDown ? (
+              <Clock size={16} aria-hidden="true" />
             ) : (
               <Globe size={16} aria-hidden="true" />
             )}
             <span>
               {loading
                 ? t('app.tlsScanner.scanning', 'Scanning...')
-                : t('app.tlsScanner.scanButton', 'Scan Endpoint')}
+                : isTargetCoolingDown
+                  ? t('app.tlsScanner.rescanCooldown', {
+                      seconds: cooldownSeconds,
+                      defaultValue: `Rescan in ${cooldownSeconds}s`,
+                    })
+                  : t('app.tlsScanner.scanButton', 'Scan Endpoint')}
             </span>
           </button>
         </form>

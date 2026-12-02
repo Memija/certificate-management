@@ -52,7 +52,7 @@
     color 0.18s ease;
 }
 
-.presetPill:hover {
+.presetPill:hover:not(:disabled) {
   background: var(--bg-surface);
   border-color: var(--info-border);
   color: var(--text-primary);
@@ -71,7 +71,7 @@
   font-weight: 600;
 }
 
-.presetPillActive:hover {
+.presetPillActive:hover:not(:disabled) {
   background: var(--info-bg);
   border-color: var(--info-color);
   color: var(--text-primary);
@@ -149,11 +149,18 @@
     box-shadow 0.18s ease;
 }
 
-.presetSpecial:hover,
+.presetSpecial:hover:not(:disabled),
 .presetSpecialActive {
   transform: translateY(-1px);
   border-color: var(--success-color);
   color: var(--text-primary);
+}
+
+.presetPill:disabled,
+.presetSpecial:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .presetSpecialActive {

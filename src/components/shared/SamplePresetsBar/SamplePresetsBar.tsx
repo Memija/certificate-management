@@ -17,6 +17,7 @@ export interface SamplePresetItem {
   isLoaded?: boolean
   isSpecial?: boolean
   isMonoLabel?: boolean
+  disabled?: boolean
   onSelect: () => void
 }
 
@@ -71,6 +72,7 @@ export const SamplePresetsBar = memo(function SamplePresetsBar({
                 type="button"
                 className={`${styles.presetSpecial} ${isActive ? styles.presetSpecialActive : ''}`}
                 onClick={item.onSelect}
+                disabled={Boolean(item.disabled)}
                 title={item.title}
                 aria-pressed={isActive}
               >
@@ -98,6 +100,7 @@ export const SamplePresetsBar = memo(function SamplePresetsBar({
               type="button"
               className={`${styles.presetPill} ${pillStateClass}`}
               onClick={item.onSelect}
+              disabled={Boolean(item.disabled)}
               title={item.title}
               aria-pressed={isActive}
             >

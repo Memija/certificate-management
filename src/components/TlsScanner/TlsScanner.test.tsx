@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ToastProvider } from '@/components/shared'
 import i18n from '@/i18n'
@@ -146,6 +146,10 @@ describe('TlsScanner component', () => {
       },
     })
     Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('exports both named and default component and renders accessible header, inputs, and presets', () => {
@@ -296,8 +300,90 @@ describe('TlsScanner component', () => {
     expect(anchorClickSpy).toHaveBeenCalled()
     expect(revokeUrlSpy).toHaveBeenCalled()
 
+    // Submit button enters 30s cooldown right after a successful scan for the same host:port
+    const cooldownBtn = screen.getByRole('button', { name: /Rescan in 30s/i })
+    expect(cooldownBtn).toBeDisabled()
+
+    // Editing host resets the cooldown immediately and lets the next scan run
+    fireEvent.change(hostInput, { target: { value: 'failing.example.com' } })
+    const rescanBtn = screen.getByRole('button', { name: /Scan Endpoint/i })
+    expect(rescanBtn).not.toBeDisabled()
+
+    // Switching back to the previously scanned host stays unlocked because changing the endpoint reset the timer
+    fireEvent.change(hostInput, { target: { value: 'github.com' } })
+    expect(screen.getByRole('button', { name: /Scan Endpoint/i })).not.toBeDisabled()
+
     // Trigger operational API error on second scan
+    fireEvent.change(hostInput, { target: { value: 'failing.example.com' } })
     fireEvent.click(screen.getByRole('button', { name: /Scan Endpoint/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('TLS socket reset by peer')
+    // Failed scans do not lock the user out with a cooldown
+    expect(screen.getByRole('button', { name: /Scan Endpoint/i })).not.toBeDisabled()
+  })
+
+  it('prevents concurrent overlapping scans and blocks rapid re-scanning of the same target until the 30s cooldown expires or endpoint changes', async () => {
+    vi.useFakeTimers()
+    const googleResult = scanTlsClientSide('google.com', 443)
+    let resolveScan!: (value: { data: TlsScanResult }) => void
+    const pendingPromise = new Promise<{ data: TlsScanResult }>((resolve) => {
+      resolveScan = resolve
+    })
+
+    const apiSpy = vi
+      .spyOn(apiClient, 'fetchLocalApiJson')
+      .mockReturnValueOnce(pendingPromise)
+      .mockResolvedValueOnce({ data: googleResult })
+
+    renderScanner()
+
+    const googlePreset = screen.getByRole('button', { name: /google\.com/i })
+    fireEvent.click(googlePreset)
+
+    // While scan is in flight, presets and submit button are disabled and rapid submits are ignored
+    expect(screen.getByRole('button', { name: /Scanning\.\.\./i })).toBeDisabled()
+    expect(googlePreset).toBeDisabled()
+    fireEvent.submit(screen.getByLabelText('Hostname / Domain / IP').closest('form')!)
+    expect(apiSpy).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveScan({ data: googleResult })
+      await Promise.resolve()
+    })
+
+    // Immediately after obtaining a result, the same target enters a 30s cooldown
+    expect(screen.getByRole('button', { name: /Rescan in 30s/i })).toBeDisabled()
+
+    // Repeated Enter submits or re-clicking the same preset during cooldown do not re-trigger scans
+    fireEvent.submit(screen.getByLabelText('Hostname / Domain / IP').closest('form')!)
+    fireEvent.click(googlePreset)
+    expect(apiSpy).toHaveBeenCalledTimes(1)
+
+    // Countdown ticks down cleanly and re-enables Scan Endpoint after 30 seconds
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(screen.getByRole('button', { name: /Rescan in 20s/i })).toBeDisabled()
+
+    act(() => {
+      vi.advanceTimersByTime(20_000)
+    })
+    const readyBtn = screen.getByRole('button', { name: /Scan Endpoint/i })
+    expect(readyBtn).not.toBeDisabled()
+
+    // Rescanning restarts the 30s cooldown, and changing port resets it completely
+    await act(async () => {
+      fireEvent.click(readyBtn)
+      await Promise.resolve()
+    })
+    expect(apiSpy).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: /Rescan in 30s/i })).toBeDisabled()
+
+    const portInput = screen.getByLabelText('Port')
+    fireEvent.change(portInput, { target: { value: '8443' } })
+    expect(screen.getByRole('button', { name: /Scan Endpoint/i })).not.toBeDisabled()
+
+    // Returning to port 443 stays enabled because the timer was reset when the endpoint changed
+    fireEvent.change(portInput, { target: { value: '443' } })
+    expect(screen.getByRole('button', { name: /Scan Endpoint/i })).not.toBeDisabled()
   })
 })

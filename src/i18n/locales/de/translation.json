@@ -733,6 +733,8 @@
       "placeholder": "z. B. google.com, github.com oder *.wikipedia.org",
       "searchBtn": "CT-Protokolle durchsuchen",
       "searchingBtn": "Protokolle werden durchsucht...",
+      "searchCooldown": "Erneut suchen in {{seconds}}s",
+      "cooldownHint": "Kürzlich abgefragt. Bearbeiten Sie die Domain, um sofort ein anderes Ziel zu durchsuchen.",
       "clearBtn": "Löschen",
       "tryExamples": "Schnellbeispiele ausprobieren:",
       "foundCount": "<0>{{count}}</0> Zertifikate für <1>{{domain}}</1> gefunden",
@@ -1135,6 +1137,8 @@
       "portLabel": "Port",
       "scanButton": "Endpunkt Scannen",
       "scanning": "Scannen...",
+      "rescanCooldown": "Erneut scannen in {{seconds}}s",
+      "cooldownHint": "Kürzlich gescannt. Bearbeiten Sie den Host oder Port, um sofort einen anderen Endpunkt zu scannen.",
       "quickPresets": "Schnellvorlagen:",
       "errors": {
         "hostRequired": "Host ist erforderlich",

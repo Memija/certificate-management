@@ -733,6 +733,8 @@
       "placeholder": "e.g. google.com, github.com, or *.wikipedia.org",
       "searchBtn": "Search CT Logs",
       "searchingBtn": "Searching Logs...",
+      "searchCooldown": "Search again in {{seconds}}s",
+      "cooldownHint": "Recently queried. Edit the domain to search a different target immediately.",
       "clearBtn": "Clear",
       "tryExamples": "Try Quick Examples:",
       "foundCount": "Found <0>{{count}}</0> certificates for <1>{{domain}}</1>",
@@ -1135,6 +1137,8 @@
       "portLabel": "Port",
       "scanButton": "Scan Endpoint",
       "scanning": "Scanning...",
+      "rescanCooldown": "Rescan in {{seconds}}s",
+      "cooldownHint": "Recently scanned. Edit the host or port to scan a different endpoint immediately.",
       "quickPresets": "Quick Presets:",
       "errors": {
         "hostRequired": "Host is required",

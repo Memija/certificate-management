@@ -733,6 +733,8 @@
       "placeholder": "mis. google.com, github.com, atau *.wikipedia.org",
       "searchBtn": "Cari Log CT",
       "searchingBtn": "Mencari Log...",
+      "searchCooldown": "Cari lagi dalam {{seconds}}d",
+      "cooldownHint": "Baru saja dicari. Ubah domain untuk langsung mencari target lain.",
       "clearBtn": "Hapus",
       "tryExamples": "Coba Contoh Cepat:",
       "foundCount": "Ditemukan <0>{{count}}</0> sertifikat untuk <1>{{domain}}</1>",
@@ -1135,6 +1137,8 @@
       "portLabel": "Port",
       "scanButton": "Pindai Titik Akhir",
       "scanning": "Memindai...",
+      "rescanCooldown": "Pindai ulang dalam {{seconds}}d",
+      "cooldownHint": "Baru saja dipindai. Ubah host atau port untuk langsung memindai titik akhir lain.",
       "quickPresets": "Preset Cepat:",
       "errors": {
         "hostRequired": "Host wajib diisi",
