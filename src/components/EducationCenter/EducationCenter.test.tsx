@@ -24,8 +24,11 @@ describe('EducationCenter & EducationTopicModal', () => {
 
     const dir = path.resolve(process.cwd(), 'src/components/EducationCenter')
     for (const cssFile of ['EducationCenter.module.css', 'EducationTopicModal.module.css']) {
-      const lines = fs.readFileSync(path.join(dir, cssFile), 'utf8').split(/\r?\n/).length
+      const content = fs.readFileSync(path.join(dir, cssFile), 'utf8')
+      const lines = content.split(/\r?\n/).length
       expect(lines).toBeLessThanOrEqual(450)
+      expect(content).toContain('#fb7185')
+      expect(content).toContain('#be123c')
     }
   })
 

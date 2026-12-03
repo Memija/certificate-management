@@ -43,9 +43,14 @@
   --edu-topic-border: var(--cat-networkstatus-border);
 }
 .dialog[data-category='formats'] {
-  --edu-topic-accent: var(--cat-keymanagement);
-  --edu-topic-bg: var(--cat-keymanagement-bg);
-  --edu-topic-border: var(--cat-keymanagement-border);
+  --edu-topic-accent: #fb7185;
+  --edu-topic-bg: rgba(244, 63, 94, 0.12);
+  --edu-topic-border: rgba(251, 113, 133, 0.34);
+}
+:global([data-theme='light']) .dialog[data-category='formats'] {
+  --edu-topic-accent: #be123c;
+  --edu-topic-bg: #fff1f2;
+  --edu-topic-border: #fecdd3;
 }
 .header {
   display: flex;

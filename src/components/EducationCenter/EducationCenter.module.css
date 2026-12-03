@@ -99,10 +99,17 @@
 }
 .filterPill[data-category='formats'],
 .categorySection[data-category='formats'] {
-  --edu-accent: var(--cat-keymanagement);
-  --edu-accent-bg: var(--cat-keymanagement-bg);
-  --edu-accent-border: var(--cat-keymanagement-border);
-  --edu-accent-glow: var(--cat-keymanagement-glow);
+  --edu-accent: #fb7185;
+  --edu-accent-bg: rgba(244, 63, 94, 0.12);
+  --edu-accent-border: rgba(251, 113, 133, 0.34);
+  --edu-accent-glow: rgba(244, 63, 94, 0.28);
+}
+:global([data-theme='light']) .filterPill[data-category='formats'],
+:global([data-theme='light']) .categorySection[data-category='formats'] {
+  --edu-accent: #be123c;
+  --edu-accent-bg: #fff1f2;
+  --edu-accent-border: #fecdd3;
+  --edu-accent-glow: rgba(190, 18, 60, 0.18);
 }
 .filterPillIcon {
   color: var(--edu-accent);
