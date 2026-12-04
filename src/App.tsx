@@ -35,6 +35,7 @@ const loadOcspChecker = () => import('@/components/OcspChecker')
 const loadExpiryDashboard = () => import('@/components/ExpiryDashboard')
 const loadCtLogSearch = () => import('@/components/CtLogSearch')
 const loadEducationCenter = () => import('@/components/EducationCenter')
+const loadNotFoundView = () => import('@/components/NotFoundView')
 
 const TrustStoreInspector = lazy(loadTrustStoreInspector)
 const CsrInspector = lazy(loadCsrInspector)
@@ -49,6 +50,7 @@ const OcspChecker = lazy(loadOcspChecker)
 const ExpiryDashboard = lazy(loadExpiryDashboard)
 const CtLogSearch = lazy(loadCtLogSearch)
 const EducationCenter = lazy(loadEducationCenter)
+const NotFoundView = lazy(loadNotFoundView)
 
 const MODE_PRELOADERS: Partial<Record<AppMode, () => Promise<unknown>>> = {
   'trust-store': loadTrustStoreInspector,
@@ -75,12 +77,14 @@ function preloadMode(targetMode: AppMode): void {
   }
 }
 
-function ViewLoadingFallback({ mode }: { mode: AppMode }) {
+function ViewLoadingFallback({ mode, isNotFound }: { mode: AppMode; isNotFound?: boolean }) {
   const { t } = useTranslation()
   return (
     <div className={styles.loadingFallback} role="status" aria-live="polite">
       <RefreshCw size={38} className={`spin ${styles.loadingSpinner}`} aria-hidden="true" />
-      <span className={styles.loadingLabel}>{t(`app.nav.${mode}`)}</span>
+      <span className={styles.loadingLabel}>
+        {isNotFound ? t('app.notFound.title', 'Page Not Found') : t(`app.nav.${mode}`)}
+      </span>
     </div>
   )
 }
@@ -126,6 +130,8 @@ function ActiveModeView({ mode, onNavigate }: ActiveModeViewProps) {
 export function App() {
   const { i18n } = useTranslation()
   const mode = useAppStore((state) => state.mode)
+  const isNotFound = useAppStore((state) => state.isNotFound)
+  const notFoundPath = useAppStore((state) => state.notFoundPath)
   const setMode = useAppStore((state) => state.setMode)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const setSidebarOpen = useAppStore((state) => state.setSidebarOpen)
@@ -198,7 +204,7 @@ export function App() {
     if (mainContentAreaRef.current) {
       mainContentAreaRef.current.scrollTop = 0
     }
-  }, [mode])
+  }, [mode, isNotFound])
 
   const handleModeChange = useCallback(
     (nextMode: AppMode) => {
@@ -220,19 +226,28 @@ export function App() {
       <div className={styles.appLayout}>
         <AppSidebar
           mode={mode}
+          isNotFound={isNotFound}
           onModeChange={handleModeChange}
           isOpen={sidebarOpen}
           onClose={handleCloseSidebar}
           onPreloadMode={preloadMode}
         />
 
-        <div className={styles.appMainWrapper} data-mode={mode} data-category={activeCategoryId}>
+        <div
+          className={styles.appMainWrapper}
+          data-mode={isNotFound ? 'not-found' : mode}
+          data-category={activeCategoryId}
+        >
           <AppHeader mode={mode} onOpenSidebar={handleOpenSidebar} />
 
           <main className={styles.mainContentArea} ref={mainContentAreaRef}>
-            <ErrorBoundary key={mode}>
-              <Suspense fallback={<ViewLoadingFallback mode={mode} />}>
-                <ActiveModeView mode={mode} onNavigate={handleModeChange} />
+            <ErrorBoundary key={isNotFound ? 'not-found' : mode}>
+              <Suspense fallback={<ViewLoadingFallback mode={mode} isNotFound={isNotFound} />}>
+                {isNotFound ? (
+                  <NotFoundView requestedPath={notFoundPath} onNavigate={handleModeChange} />
+                ) : (
+                  <ActiveModeView mode={mode} onNavigate={handleModeChange} />
+                )}
               </Suspense>
             </ErrorBoundary>
           </main>

@@ -75,7 +75,12 @@ afterEach(async () => {
   }
 
   useToastStore.getState().clearToasts()
-  useAppStore.setState({ mode: 'secure-boot', sidebarOpen: false })
+  useAppStore.setState({
+    mode: 'secure-boot',
+    sidebarOpen: false,
+    isNotFound: false,
+    notFoundPath: null,
+  })
   useThemeStore.setState({ theme: 'system', effectiveTheme: 'dark' })
 
   if (i18n.language !== 'en') {

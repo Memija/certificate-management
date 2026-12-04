@@ -1520,6 +1520,17 @@
     "errorBoundary": {
       "description": "Došlo je do neočekivane greške prilikom prikaza ovog modula.",
       "retry": "Pokušaj ponovo"
+    },
+    "notFound": {
+      "badge": "HTTP 404",
+      "title": "Stranica nije pronađena",
+      "description": "Tražena stranica ili modul ne postoji ili link više nije važeći.",
+      "requestedRoute": "Tražena putanja:",
+      "backHome": "Nazad na početnu",
+      "quickLinksTitle": "Otvori alat direktno",
+      "relayHeader": "Jedinica IX // Telemetrija Rute",
+      "relayIdle": "Ciljna ruta nije pronađena — odaberite odredište",
+      "relayLock": "Ruta zaključana: {{target}}"
     }
   },
   "common": {

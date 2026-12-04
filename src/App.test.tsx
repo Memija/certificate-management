@@ -96,11 +96,32 @@ vi.mock('@/components/EducationCenter', () => ({
   default: () => <div data-testid="view-education-center" />,
 }))
 
+vi.mock('@/components/NotFoundView', () => ({
+  default: ({
+    requestedPath,
+    onNavigate,
+  }: {
+    requestedPath?: string | null
+    onNavigate: (mode: AppMode) => void
+  }) => (
+    <div data-testid="view-not-found" data-path={requestedPath ?? ''}>
+      <button type="button" onClick={() => onNavigate('secure-boot')}>
+        Return Home
+      </button>
+    </div>
+  ),
+}))
+
 describe('App root shell', () => {
   beforeEach(() => {
     shouldSecureBootThrow = false
     mockSyncSystemSettingsFromApi.mockResolvedValue(null)
-    useAppStore.setState({ mode: 'secure-boot', sidebarOpen: false })
+    useAppStore.setState({
+      mode: 'secure-boot',
+      sidebarOpen: false,
+      isNotFound: false,
+      notFoundPath: null,
+    })
     useThemeStore.setState({ theme: 'system', effectiveTheme: 'dark' })
   })
 
@@ -175,6 +196,26 @@ describe('App root shell', () => {
 
     expect(await screen.findByTestId('view-tls-scanner')).toBeInTheDocument()
     expect(useAppStore.getState().mode).toBe('tls-scanner')
+  })
+
+  it('renders NotFoundView for unknown paths or invalid modes, clears active sidebar state, and recovers on navigation', async () => {
+    const { container } = render(<App />)
+    expect(screen.getByTestId('view-secure-boot')).toBeInTheDocument()
+
+    window.history.pushState(null, '', '/unknown-route?mode=invalid')
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+
+    const notFoundView = await screen.findByTestId('view-not-found')
+    expect(notFoundView).toHaveAttribute('data-path', '/unknown-route?mode=invalid')
+    expect(container.querySelector('[aria-current="page"]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return Home' }))
+    expect(await screen.findByTestId('view-secure-boot')).toBeInTheDocument()
+    expect(useAppStore.getState().isNotFound).toBe(false)
+    expect(window.location.pathname).toBe('/')
+    expect(window.location.search).toBe('?mode=secure-boot')
   })
 
   it('syncs prefers-color-scheme media query changes when theme is system', () => {

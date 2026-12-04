@@ -1524,6 +1524,17 @@
     "errorBoundary": {
       "description": "Wystąpił nieoczekiwany błąd podczas renderowania tego modułu.",
       "retry": "Spróbuj ponownie"
+    },
+    "notFound": {
+      "badge": "HTTP 404",
+      "title": "Strona nie została znaleziona",
+      "description": "Żądana strona lub moduł nie istnieje albo link nie jest już prawidłowy.",
+      "requestedRoute": "Żądana ścieżka:",
+      "backHome": "Wróć do panelu",
+      "quickLinksTitle": "Przejdź bezpośrednio do narzędzia",
+      "relayHeader": "Jednostka IX // Telemetria Trasy",
+      "relayIdle": "Nie znaleziono trasy docelowej — wybierz cel",
+      "relayLock": "Trasa namierzona: {{target}}"
     }
   },
   "common": {

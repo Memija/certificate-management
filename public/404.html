@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/png" href="/favicon.png" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#070b12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <title>404 — Page Not Found | Certificate Management</title>
+    <script>
+      try {
+        const storedTheme = localStorage.getItem('app-theme')
+        const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        const resolvedTheme =
+          storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : systemTheme
+        document.documentElement.setAttribute('data-theme', resolvedTheme)
+      } catch {}
+    </script>
+    <style>
+      :root {
+        --page-bg:
+          radial-gradient(circle at 24% 45%, rgba(20, 184, 166, 0.14), transparent 40%),
+          radial-gradient(circle at 26% 52%, rgba(217, 119, 6, 0.11), transparent 48%),
+          linear-gradient(180deg, #070b12 0%, #0c121e 50%, #05080d 100%);
+        --grid-line: rgba(182, 137, 56, 0.055);
+        --scanline: rgba(0, 0, 0, 0.25);
+        --topbar-bg: linear-gradient(90deg, rgba(13, 19, 31, 0.92), rgba(8, 12, 20, 0.92));
+        --topbar-border: rgba(182, 137, 56, 0.34);
+        --brand-title: #fde68a;
+        --brand-sub: #cbd5e1;
+        --panel-bg: linear-gradient(160deg, rgba(16, 23, 36, 0.92), rgba(9, 13, 22, 0.96));
+        --panel-border: rgba(182, 137, 56, 0.52);
+        --panel-shadow: 0 30px 75px rgba(0, 0, 0, 0.85), 0 0 42px rgba(20, 184, 166, 0.11);
+        --bracket: #d49b3d;
+        --eyebrow: #2dd4bf;
+        --title: #fde68a;
+        --danger: #f87171;
+        --desc: #cbd5e1;
+        --muted: #94a3b8;
+        --relay-bg: linear-gradient(180deg, rgba(15, 22, 35, 0.94), rgba(9, 13, 22, 0.96));
+        --relay-border: rgba(182, 137, 56, 0.55);
+        --relay-bar: #14b8a6;
+        --relay-text: #fde68a;
+        --card-bg: linear-gradient(145deg, rgba(20, 29, 45, 0.92), rgba(11, 16, 26, 0.96));
+        --card-border: rgba(182, 137, 56, 0.4);
+        --card-left: #0d9488;
+        --card-hover-border: rgba(234, 179, 8, 0.82);
+        --card-hover-left: #2dd4bf;
+        --card-hover-shadow: 0 14px 32px rgba(0, 0, 0, 0.68), 0 0 24px rgba(20, 184, 166, 0.2);
+        --card-title: #fef3c7;
+        --route-bg: rgba(16, 36, 32, 0.8);
+        --route-border: rgba(52, 211, 153, 0.38);
+        --route-text: #6ee7b7;
+        --ctrl-bg: rgba(16, 24, 38, 0.88);
+        --ctrl-border: rgba(182, 137, 56, 0.48);
+        --ctrl-text: #fde68a;
+        --ctrl-hover-bg: rgba(24, 36, 56, 0.96);
+        --ctrl-hover-border: rgba(45, 212, 191, 0.72);
+        --ctrl-hover-text: #fffbeb;
+        --banner-bg: rgba(13, 19, 30, 0.72);
+        --banner-border: rgba(182, 137, 56, 0.35);
+        --code-bg: rgba(15, 118, 110, 0.24);
+        --code-border: rgba(182, 137, 56, 0.38);
+        --code-text: #fde68a;
+      }
+
+      [data-theme='light'] {
+        --page-bg:
+          radial-gradient(circle at 24% 45%, rgba(13, 148, 136, 0.09), transparent 40%),
+          radial-gradient(circle at 26% 52%, rgba(217, 119, 6, 0.08), transparent 48%),
+          linear-gradient(180deg, #f8fafc 0%, #f1f5f9 52%, #e2e8f0 100%);
+        --grid-line: rgba(161, 98, 7, 0.075);
+        --scanline: rgba(15, 23, 42, 0.045);
+        --topbar-bg: linear-gradient(90deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 252, 0.94));
+        --topbar-border: rgba(180, 125, 42, 0.32);
+        --brand-title: #0f172a;
+        --brand-sub: #475569;
+        --panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98));
+        --panel-border: rgba(180, 125, 42, 0.44);
+        --panel-shadow: 0 24px 60px rgba(15, 23, 42, 0.1), 0 4px 16px rgba(180, 83, 9, 0.06);
+        --bracket: #b45309;
+        --eyebrow: #0f766e;
+        --title: #0f172a;
+        --danger: #b91c1c;
+        --desc: #334155;
+        --muted: #475569;
+        --relay-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98));
+        --relay-border: rgba(180, 125, 42, 0.48);
+        --relay-bar: #0d9488;
+        --relay-text: #0f172a;
+        --card-bg: linear-gradient(145deg, #ffffff, #f8fafc);
+        --card-border: rgba(180, 125, 42, 0.36);
+        --card-left: #0d9488;
+        --card-hover-border: rgba(180, 83, 9, 0.72);
+        --card-hover-left: #14b8a6;
+        --card-hover-shadow: 0 14px 32px rgba(15, 23, 42, 0.1), 0 0 18px rgba(13, 148, 136, 0.1);
+        --card-title: #0f172a;
+        --route-bg: #ecfdf5;
+        --route-border: rgba(5, 150, 105, 0.32);
+        --route-text: #047857;
+        --ctrl-bg: rgba(255, 255, 255, 0.94);
+        --ctrl-border: rgba(180, 125, 42, 0.44);
+        --ctrl-text: #0f172a;
+        --ctrl-hover-bg: #f0fdfa;
+        --ctrl-hover-border: rgba(13, 148, 136, 0.58);
+        --ctrl-hover-text: #0f766e;
+        --banner-bg: rgba(241, 245, 249, 0.88);
+        --banner-border: rgba(180, 125, 42, 0.38);
+        --code-bg: rgba(13, 148, 136, 0.1);
+        --code-border: rgba(180, 125, 42, 0.36);
+        --code-text: #0f766e;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--page-bg);
+        color: var(--title);
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--eyebrow);
+        outline-offset: 2px;
+      }
+
+      .grid-backdrop,
+      .scanlines {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .grid-backdrop {
+        background-image:
+          linear-gradient(var(--grid-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, #000 35%, transparent 100%);
+      }
+
+      .scanlines {
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0,
+          transparent 3px,
+          var(--scanline) 4px
+        );
+        opacity: 0.55;
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding: 1rem 2rem;
+        border-bottom: 1px solid var(--topbar-border);
+        background: var(--topbar-bg);
+        backdrop-filter: blur(10px);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        text-decoration: none;
+      }
+
+      .brand-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #1b283d, #0d1422);
+        border: 1px solid rgba(202, 152, 62, 0.72);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 18px rgba(20, 184, 166, 0.2);
+      }
+
+      .brand-title {
+        font-family: Georgia, 'Palatino Linotype', serif;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: var(--brand-title);
+      }
+
+      .brand-sub {
+        display: block;
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.68rem;
+        color: var(--brand-sub);
+        letter-spacing: 0.04em;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        height: 30px;
+        padding: 0 0.8rem;
+        border-radius: 4px;
+        background: var(--ctrl-bg);
+        border: 1px solid var(--ctrl-border);
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--ctrl-text);
+      }
+
+      .fault-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--danger);
+        box-shadow: 0 0 8px rgba(248, 113, 113, 0.75);
+      }
+
+      main {
+        position: relative;
+        z-index: 10;
+        flex: 1;
+        width: 100%;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 1.75rem 2rem 3rem;
+        display: grid;
+        grid-template-columns: minmax(260px, 39%) minmax(340px, 61%);
+        align-items: center;
+        gap: 2rem;
+      }
+
+      .pedestal {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        gap: 1.1rem;
+      }
+
+      .head-stage {
+        position: relative;
+        width: 100%;
+        max-width: 295px;
+        aspect-ratio: 320 / 380;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .aura-glow {
+        position: absolute;
+        inset: 14% 12% 24%;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(248, 113, 113, 0.24) 0%,
+          rgba(20, 184, 166, 0.16) 48%,
+          transparent 74%
+        );
+        filter: blur(22px);
+        transition: background 0.28s ease;
+      }
+
+      .head-stage.is-locked .aura-glow {
+        background: radial-gradient(
+          circle,
+          rgba(45, 212, 191, 0.34) 0%,
+          rgba(217, 158, 56, 0.18) 48%,
+          transparent 74%
+        );
+      }
+
+      .float-bob {
+        width: 100%;
+        height: 100%;
+        animation: servitorHover 4.8s ease-in-out infinite;
+      }
+
+      .tilt-shell {
+        width: 100%;
+        height: 100%;
+        will-change: transform;
+      }
+
+      .head-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.55));
+      }
+
+      [data-theme='light'] .head-svg {
+        filter: drop-shadow(0 16px 24px rgba(15, 23, 42, 0.22));
+      }
+
+      .outer-gimbal {
+        transform-origin: 160px 152px;
+        animation: spinCw 38s linear infinite;
+      }
+      .inner-gimbal {
+        transform-origin: 160px 152px;
+        animation: spinCcw 26s linear infinite;
+      }
+      .reticle-spin {
+        transform-origin: 160px 152px;
+        animation: spinCw 16s linear infinite;
+      }
+      .cable-a {
+        transform-origin: 114px 236px;
+        animation: cableSway 5.2s ease-in-out infinite;
+      }
+      .cable-b {
+        transform-origin: 206px 236px;
+        animation: cableSway 5.8s ease-in-out -1.4s infinite reverse;
+      }
+      .cable-c {
+        transform-origin: 160px 242px;
+        animation: cableSway 6.4s ease-in-out -0.7s infinite;
+      }
+      .strip-l {
+        transform-origin: 131px 246px;
+        animation: stripSway 4.6s ease-in-out -0.6s infinite;
+      }
+      .strip-r {
+        transform-origin: 189px 246px;
+        animation: stripSway 5.1s ease-in-out -2.1s infinite reverse;
+      }
+      .core-lamp {
+        fill: #2dd4bf;
+        animation: lampPulse 2.4s ease-in-out infinite;
+      }
+      .antenna-lamp {
+        fill: #f87171;
+        animation: lampPulse 1.5s ease-in-out infinite;
+      }
+      .head-stage.is-locked .antenna-lamp {
+        fill: #2dd4bf;
+      }
+      .scan-beam {
+        opacity: 0;
+        transition: opacity 0.22s ease;
+      }
+      .head-stage.is-locked .scan-beam {
+        opacity: 0.9;
+      }
+
+      .relay-caption {
+        width: 100%;
+        max-width: 340px;
+        padding: 0.7rem 0.95rem;
+        border-radius: 5px;
+        background: var(--relay-bg);
+        border: 1px solid var(--relay-border);
+        border-top: 2px solid var(--relay-bar);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.25rem;
+      }
+
+      .relay-label {
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--eyebrow);
+      }
+
+      .relay-msg {
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.45;
+        color: var(--relay-text);
+        min-height: 2.9em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .sanctum-panel {
+        position: relative;
+        width: 100%;
+        min-width: 0;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 2rem;
+        box-shadow: var(--panel-shadow);
+        backdrop-filter: blur(14px);
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+
+      .sanctum-panel::before,
+      .sanctum-panel::after {
+        content: '';
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border-color: var(--bracket);
+        border-style: solid;
+        pointer-events: none;
+      }
+
+      .sanctum-panel::before {
+        top: -2px;
+        left: -2px;
+        border-width: 3px 0 0 3px;
+      }
+
+      .sanctum-panel::after {
+        bottom: -2px;
+        right: -2px;
+        border-width: 0 3px 3px 0;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--eyebrow);
+        margin-bottom: 0.4rem;
+      }
+
+      .heading-row {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-bottom: 0.4rem;
+      }
+
+      .code-numeral {
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: clamp(2rem, 4.5vw, 2.65rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        color: var(--danger);
+      }
+
+      h1 {
+        font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+        font-size: clamp(1.4rem, 2.8vw, 1.9rem);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--title);
+      }
+
+      .description {
+        color: var(--desc);
+        font-size: 0.92rem;
+        line-height: 1.58;
+      }
+
+      .requested-box {
+        display: none;
+        flex-direction: column;
+        gap: 0.2rem;
+        padding: 0.68rem 0.95rem;
+        border-radius: 5px;
+        background: var(--relay-bg);
+        border: 1px solid var(--relay-border);
+        border-left: 3px solid var(--danger);
+      }
+
+      .requested-box[data-visible='true'] {
+        display: flex;
+      }
+
+      .relay-value {
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--relay-text);
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      .cta-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.64rem 1.18rem;
+        border-radius: 5px;
+        border: 1px solid rgba(217, 158, 56, 0.72);
+        background: linear-gradient(135deg, #1b2d48, #0f1b2e);
+        color: #fde68a;
+        font-family: Georgia, 'Palatino Linotype', serif;
+        font-size: 0.89rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-decoration: none;
+        box-shadow: 0 6px 20px rgba(13, 148, 136, 0.22);
+        transition: all 0.18s ease;
+      }
+
+      .cta-primary:hover {
+        transform: translateY(-1px);
+        border-color: rgba(45, 212, 191, 0.8);
+        background: linear-gradient(135deg, #0f766e, #172554);
+        color: #ffffff;
+        box-shadow: 0 8px 24px rgba(20, 184, 166, 0.32);
+      }
+
+      .cta-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.64rem 1.1rem;
+        border-radius: 5px;
+        background: var(--ctrl-bg);
+        border: 1px solid var(--ctrl-border);
+        color: var(--ctrl-text);
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.18s ease;
+      }
+
+      .cta-secondary:hover {
+        background: var(--ctrl-hover-bg);
+        border-color: var(--ctrl-hover-border);
+        color: var(--ctrl-hover-text);
+      }
+
+      .quick-links {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .quick-links h2 {
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .links-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+        gap: 0.7rem;
+      }
+
+      .route-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+        width: 100%;
+        gap: 0.75rem;
+        padding: 0.82rem 0.95rem;
+        border-radius: 6px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-left: 3px solid var(--card-left);
+        text-decoration: none;
+        transition: all 0.2s ease;
+      }
+
+      .route-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--card-hover-border);
+        border-left-color: var(--card-hover-left);
+        box-shadow: var(--card-hover-shadow);
+      }
+
+      .route-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-width: 0;
+      }
+
+      .route-title {
+        font-size: 0.87rem;
+        font-weight: 700;
+        color: var(--card-title);
+      }
+
+      .route-badge {
+        display: inline-flex;
+        align-self: flex-start;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.66rem;
+        font-weight: 600;
+        padding: 0.1rem 0.44rem;
+        border-radius: 4px;
+        background: var(--route-bg);
+        border: 1px solid var(--route-border);
+        color: var(--route-text);
+      }
+
+      .route-arrow {
+        color: var(--eyebrow);
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .footer-banner {
+        padding: 0.68rem 0.95rem;
+        border-radius: 5px;
+        border: 1px dashed var(--banner-border);
+        background: var(--banner-bg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+
+      .footer-code {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--code-text);
+        background: var(--code-bg);
+        border: 1px solid var(--code-border);
+        padding: 0.18rem 0.48rem;
+        border-radius: 4px;
+      }
+
+      @keyframes servitorHover {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+
+      @keyframes cableSway {
+        0%,
+        100% {
+          transform: rotate(-3.2deg);
+        }
+        50% {
+          transform: rotate(3.2deg);
+        }
+      }
+
+      @keyframes stripSway {
+        0%,
+        100% {
+          transform: rotate(-2.4deg);
+        }
+        50% {
+          transform: rotate(2.4deg);
+        }
+      }
+
+      @keyframes lampPulse {
+        0%,
+        100% {
+          opacity: 0.6;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes spinCw {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes spinCcw {
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+
+      @media (max-width: 959px) {
+        .topbar {
+          padding: 0.85rem 1rem;
+        }
+
+        main {
+          grid-template-columns: 1fr;
+          padding: 1.25rem 1rem 2.25rem;
+          gap: 1.25rem;
+        }
+
+        .head-stage {
+          max-width: 215px;
+        }
+
+        .sanctum-panel {
+          padding: 1.35rem;
+        }
+      }
+
+      @media (max-width: 640px) {
+        main {
+          padding: 0.85rem 0.75rem 1.75rem;
+          gap: 0.9rem;
+        }
+
+        .head-stage {
+          max-width: 168px;
+        }
+
+        .sanctum-panel {
+          padding: 1.1rem;
+          gap: 1rem;
+        }
+
+        .actions {
+          flex-direction: column;
+        }
+
+        .cta-primary,
+        .cta-secondary {
+          width: 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid-backdrop" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-badge" aria-hidden="true">
+          <img src="/logo.svg" alt="" width="24" height="24" />
+        </span>
+        <span>
+          <span class="brand-title">Certificate Management</span>
+          <span class="brand-sub">PKI // X.509 &amp; Secure Boot</span>
+        </span>
+      </a>
+      <div class="status-pill">
+        <span class="fault-dot" aria-hidden="true"></span>
+        <span>HTTP 404</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="pedestal">
+        <div id="relic-stage" class="head-stage" aria-hidden="true">
+          <div class="aura-glow"></div>
+          <div class="float-bob">
+            <div id="tilt-shell" class="tilt-shell">
+              <svg class="head-svg" viewBox="0 0 320 380" fill="none">
+                <defs>
+                  <linearGradient
+                    id="s-vault"
+                    x1="160"
+                    y1="60"
+                    x2="160"
+                    y2="246"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stop-color="#26354d" />
+                    <stop offset="50%" stop-color="#141d2c" />
+                    <stop offset="100%" stop-color="#070b12" />
+                  </linearGradient>
+                  <linearGradient
+                    id="s-pewter"
+                    x1="160"
+                    y1="86"
+                    x2="160"
+                    y2="218"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stop-color="#9aa8bc" />
+                    <stop offset="48%" stop-color="#5e6f86" />
+                    <stop offset="100%" stop-color="#2c3748" />
+                  </linearGradient>
+                  <linearGradient
+                    id="s-brass"
+                    x1="70"
+                    y1="48"
+                    x2="250"
+                    y2="260"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stop-color="#f3cf7a" />
+                    <stop offset="50%" stop-color="#c8943c" />
+                    <stop offset="100%" stop-color="#855a1c" />
+                  </linearGradient>
+                  <radialGradient id="s-optic-teal" cx="46%" cy="44%" r="54%">
+                    <stop offset="0%" stop-color="#ecfeff" />
+                    <stop offset="32%" stop-color="#2dd4bf" />
+                    <stop offset="74%" stop-color="#0f766e" />
+                    <stop offset="100%" stop-color="#042f2e" />
+                  </radialGradient>
+                  <radialGradient id="s-optic-alert" cx="46%" cy="44%" r="54%">
+                    <stop offset="0%" stop-color="#fef2f2" />
+                    <stop offset="34%" stop-color="#f87171" />
+                    <stop offset="76%" stop-color="#b91c1c" />
+                    <stop offset="100%" stop-color="#450a0a" />
+                  </radialGradient>
+                  <linearGradient id="s-strip" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#222a3a" />
+                    <stop offset="100%" stop-color="#0d121c" />
+                  </linearGradient>
+                  <linearGradient id="s-beam" x1="0" y1="0.5" x2="1" y2="0.5">
+                    <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.46" />
+                    <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+
+                <ellipse
+                  cx="160"
+                  cy="152"
+                  rx="142"
+                  ry="42"
+                  stroke="#2dd4bf"
+                  stroke-width="1.2"
+                  stroke-dasharray="8 6"
+                  opacity="0.4"
+                  transform="rotate(-17 160 152)"
+                />
+                <ellipse
+                  cx="160"
+                  cy="152"
+                  rx="126"
+                  ry="34"
+                  stroke="#d49b3d"
+                  stroke-width="1"
+                  stroke-dasharray="4 7"
+                  opacity="0.44"
+                  transform="rotate(15 160 152)"
+                />
+                <polygon points="36,92 41,97 36,102 31,97" fill="#2dd4bf" opacity="0.65" />
+                <polygon points="282,102 287,107 282,112 277,107" fill="#d49b3d" opacity="0.7" />
+                <polygon points="46,216 50,220 46,224 42,220" fill="#d49b3d" opacity="0.6" />
+                <polygon points="274,212 278,216 274,220 270,216" fill="#2dd4bf" opacity="0.6" />
+
+                <g class="cable-a">
+                  <path
+                    d="M114 236 C100 280, 86 310, 94 352"
+                    stroke="#1c2637"
+                    stroke-width="8.5"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M114 236 C100 280, 86 310, 94 352"
+                    stroke="#475569"
+                    stroke-width="2.2"
+                    stroke-dasharray="4 6"
+                    stroke-linecap="round"
+                  />
+                  <circle
+                    cx="94"
+                    cy="354"
+                    r="5"
+                    fill="#1b283d"
+                    stroke="#c8943c"
+                    stroke-width="1.6"
+                  />
+                  <circle cx="94" cy="354" r="2" fill="#2dd4bf" />
+                </g>
+                <g class="cable-b">
+                  <path
+                    d="M206 236 C222 278, 234 310, 224 350"
+                    stroke="#1c2637"
+                    stroke-width="8.5"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M206 236 C222 278, 234 310, 224 350"
+                    stroke="#475569"
+                    stroke-width="2.2"
+                    stroke-dasharray="4 6"
+                    stroke-linecap="round"
+                  />
+                  <circle
+                    cx="224"
+                    cy="352"
+                    r="5"
+                    fill="#1b283d"
+                    stroke="#c8943c"
+                    stroke-width="1.6"
+                  />
+                  <circle cx="224" cy="352" r="2" fill="#2dd4bf" />
+                </g>
+
+                <g class="strip-l">
+                  <rect
+                    x="118"
+                    y="246"
+                    width="26"
+                    height="96"
+                    rx="3"
+                    fill="url(#s-strip)"
+                    stroke="url(#s-brass)"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="131" cy="260" r="3" fill="#34d399" />
+                  <path
+                    d="M124 274h14M124 284h10M124 294h14M124 304h8M124 314h13M124 324h11"
+                    stroke="#94a3b8"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    opacity="0.72"
+                  />
+                </g>
+                <g class="strip-r">
+                  <rect
+                    x="176"
+                    y="246"
+                    width="26"
+                    height="104"
+                    rx="3"
+                    fill="url(#s-strip)"
+                    stroke="url(#s-brass)"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="189" cy="260" r="3" fill="#2dd4bf" />
+                  <path
+                    d="M182 274h14M182 284h12M182 294h9M182 304h14M182 314h10M182 324h14M182 334h8"
+                    stroke="#94a3b8"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    opacity="0.72"
+                  />
+                </g>
+
+                <g class="cable-c">
+                  <path
+                    d="M160 242 L160 326"
+                    stroke="#182233"
+                    stroke-width="10"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M160 242 L160 326"
+                    stroke="#c8943c"
+                    stroke-width="1.8"
+                    stroke-dasharray="3 7"
+                  />
+                  <polygon
+                    points="160,318 172,334 160,350 148,334"
+                    fill="#0d1422"
+                    stroke="url(#s-brass)"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="160" cy="334" r="4.5" class="core-lamp" />
+                </g>
+
+                <g class="outer-gimbal">
+                  <circle
+                    cx="160"
+                    cy="152"
+                    r="106"
+                    stroke="url(#s-brass)"
+                    stroke-width="2.4"
+                    stroke-dasharray="38 10 14 10"
+                  />
+                  <circle
+                    cx="160"
+                    cy="152"
+                    r="99"
+                    stroke="#64748b"
+                    stroke-width="1"
+                    stroke-dasharray="2 8"
+                    opacity="0.75"
+                  />
+                  <path
+                    d="M160 41v11M160 252v11M49 152h11M260 152h11"
+                    stroke="#f3cf7a"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M84 76l8 8M236 76l-8 8M84 228l8-8M236 228l-8-8"
+                    stroke="#2dd4bf"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </g>
+
+                <g class="inner-gimbal">
+                  <circle cx="160" cy="152" r="88" stroke="#1e293b" stroke-width="6" />
+                  <circle
+                    cx="160"
+                    cy="152"
+                    r="88"
+                    stroke="url(#s-brass)"
+                    stroke-width="1.6"
+                    stroke-dasharray="18 8"
+                  />
+                  <polygon points="160,60 166,70 154,70" fill="#d49b3d" />
+                  <polygon points="160,244 166,234 154,234" fill="#d49b3d" />
+                  <polygon points="68,152 78,146 78,158" fill="#2dd4bf" />
+                  <polygon points="252,152 242,146 242,158" fill="#2dd4bf" />
+                </g>
+
+                <line
+                  x1="154"
+                  y1="54"
+                  x2="150"
+                  y2="18"
+                  stroke="#64748b"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                />
+                <line
+                  x1="166"
+                  y1="54"
+                  x2="171"
+                  y2="26"
+                  stroke="#c8943c"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <circle cx="150" cy="16" r="4.6" class="antenna-lamp" />
+                <circle cx="171" cy="24" r="3" fill="#2dd4bf" />
+
+                <rect
+                  x="52"
+                  y="130"
+                  width="14"
+                  height="44"
+                  rx="5"
+                  fill="#0c1320"
+                  stroke="#c8943c"
+                  stroke-width="1.6"
+                />
+                <rect x="55" y="138" width="8" height="28" rx="3" fill="#14b8a6" opacity="0.72" />
+                <rect
+                  x="254"
+                  y="130"
+                  width="14"
+                  height="44"
+                  rx="5"
+                  fill="#0c1320"
+                  stroke="#c8943c"
+                  stroke-width="1.6"
+                />
+                <rect x="257" y="138" width="8" height="28" rx="3" fill="#14b8a6" opacity="0.72" />
+
+                <polygon
+                  points="160,66 232,108 232,196 160,238 88,196 88,108"
+                  fill="url(#s-vault)"
+                  stroke="url(#s-brass)"
+                  stroke-width="3.2"
+                />
+                <polygon
+                  points="160,78 221,114 221,190 160,226 99,190 99,114"
+                  fill="none"
+                  stroke="#c8943c"
+                  stroke-width="1.3"
+                  stroke-dasharray="12 5"
+                  opacity="0.82"
+                />
+                <circle cx="160" cy="76" r="2.8" fill="#10b981" />
+                <circle cx="222" cy="113" r="2.8" fill="#10b981" />
+                <circle cx="222" cy="191" r="2.8" fill="#10b981" />
+                <circle cx="160" cy="228" r="2.8" fill="#10b981" />
+                <circle cx="98" cy="191" r="2.8" fill="#10b981" />
+                <circle cx="98" cy="113" r="2.8" fill="#10b981" />
+
+                <polygon
+                  points="134,94 186,94 218,126 218,178 186,210 134,210 102,178 102,126"
+                  fill="url(#s-pewter)"
+                  stroke="#1e293b"
+                  stroke-width="2"
+                />
+                <circle
+                  cx="160"
+                  cy="152"
+                  r="50"
+                  fill="#090e17"
+                  stroke="url(#s-brass)"
+                  stroke-width="2.6"
+                />
+
+                <g id="relic-optic">
+                  <circle
+                    cx="160"
+                    cy="152"
+                    r="42"
+                    fill="#0d1522"
+                    stroke="#475569"
+                    stroke-width="1.5"
+                  />
+                  <g stroke="#c8943c" stroke-width="1.2" opacity="0.62">
+                    <line x1="160" y1="112" x2="184" y2="138" />
+                    <line x1="195" y1="132" x2="184" y2="166" />
+                    <line x1="195" y1="172" x2="160" y2="178" />
+                    <line x1="160" y1="192" x2="136" y2="166" />
+                    <line x1="125" y1="172" x2="136" y2="138" />
+                    <line x1="125" y1="132" x2="160" y2="126" />
+                  </g>
+                  <circle
+                    cx="160"
+                    cy="152"
+                    r="32"
+                    fill="#09101c"
+                    stroke="url(#s-brass)"
+                    stroke-width="2.4"
+                  />
+                  <circle
+                    cx="160"
+                    cy="152"
+                    r="26"
+                    fill="none"
+                    stroke="#2dd4bf"
+                    stroke-width="1.3"
+                    stroke-dasharray="6 4"
+                    class="reticle-spin"
+                  />
+                  <g id="relic-core">
+                    <circle id="relic-lens" cx="160" cy="152" r="19" fill="url(#s-optic-alert)" />
+                    <polygon
+                      points="160,139 171,146 171,158 160,165 149,158 149,146"
+                      fill="none"
+                      stroke="#ffffff"
+                      stroke-width="1.15"
+                      opacity="0.72"
+                    />
+                    <circle cx="154" cy="146" r="4" fill="#ffffff" opacity="0.88" />
+                    <polygon
+                      points="172,140 318,110 318,194 172,164"
+                      fill="url(#s-beam)"
+                      class="scan-beam"
+                    />
+                  </g>
+                </g>
+
+                <path
+                  d="M118 228 L202 228 L194 248 L126 248 Z"
+                  fill="#111827"
+                  stroke="url(#s-brass)"
+                  stroke-width="2"
+                />
+                <rect x="138" y="233" width="4" height="10" rx="1.5" fill="#14b8a6" />
+                <rect x="148" y="233" width="4" height="10" rx="1.5" fill="#14b8a6" />
+                <rect x="158" y="233" width="4" height="10" rx="1.5" fill="#14b8a6" />
+                <rect x="168" y="233" width="4" height="10" rx="1.5" fill="#14b8a6" />
+                <rect x="178" y="233" width="4" height="10" rx="1.5" fill="#14b8a6" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="relay-caption" role="status" aria-live="polite">
+          <strong id="relay-header" class="relay-label">Unit IX // Route Telemetry</strong>
+          <span id="relay-msg" class="relay-msg"
+            >Target route not found — select a destination</span
+          >
+        </div>
+      </div>
+
+      <section class="sanctum-panel" aria-labelledby="not-found-title">
+        <div>
+          <div class="eyebrow">
+            <span class="fault-dot" aria-hidden="true"></span>
+            <span>HTTP 404</span>
+          </div>
+          <div class="heading-row">
+            <span class="code-numeral" aria-hidden="true">404</span>
+            <h1 id="not-found-title">Page Not Found</h1>
+          </div>
+          <p id="not-found-desc" class="description">
+            The page or module you requested does not exist or the link is no longer valid.
+          </p>
+        </div>
+
+        <div id="path-box" class="requested-box">
+          <strong id="path-label" class="relay-label">Requested route:</strong>
+          <code id="path-value" class="relay-value"></code>
+        </div>
+
+        <div class="actions">
+          <a id="back-home" class="cta-primary" data-relay-link href="/">Return to Dashboard</a>
+          <a id="edu-link" class="cta-secondary" data-relay-link href="/?mode=education-center">
+            Education Center
+          </a>
+        </div>
+
+        <div class="quick-links">
+          <h2 id="quick-title">Jump directly to a tool</h2>
+          <div class="links-grid">
+            <a class="route-card" data-relay-link href="/?mode=chain-validator">
+              <span class="route-meta">
+                <span id="link-chain" class="route-title">Chain Validator</span>
+                <span class="route-badge">?mode=chain-validator</span>
+              </span>
+              <span class="route-arrow" aria-hidden="true">-&gt;</span>
+            </a>
+            <a class="route-card" data-relay-link href="/?mode=tls-scanner">
+              <span class="route-meta">
+                <span id="link-tls" class="route-title">Remote TLS Scanner</span>
+                <span class="route-badge">?mode=tls-scanner</span>
+              </span>
+              <span class="route-arrow" aria-hidden="true">-&gt;</span>
+            </a>
+            <a class="route-card" data-relay-link href="/?mode=format-converter">
+              <span class="route-meta">
+                <span id="link-format" class="route-title">Format Converter</span>
+                <span class="route-badge">?mode=format-converter</span>
+              </span>
+              <span class="route-arrow" aria-hidden="true">-&gt;</span>
+            </a>
+            <a class="route-card" data-relay-link href="/?mode=trust-store">
+              <span class="route-meta">
+                <span id="link-trust" class="route-title">Trust Store</span>
+                <span class="route-badge">?mode=trust-store</span>
+              </span>
+              <span class="route-arrow" aria-hidden="true">-&gt;</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-banner">
+          <span>Certificate Management</span>
+          <code class="footer-code">ERR_ROUTE_NOT_FOUND // 0x404</code>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      try {
+        const COPY = {
+          en: {
+            title: 'Page Not Found',
+            desc: 'The page or module you requested does not exist or the link is no longer valid.',
+            route: 'Requested route:',
+            home: 'Return to Dashboard',
+            edu: 'Education Center',
+            quick: 'Jump directly to a tool',
+            chain: 'Chain Validator',
+            tls: 'Remote TLS Scanner',
+            format: 'Format Converter',
+            trust: 'Trust Store',
+            relayHeader: 'Unit IX // Route Telemetry',
+            relayIdle: 'Target route not found — select a destination',
+            relayLock: 'Route locked: ',
+          },
+          de: {
+            title: 'Seite nicht gefunden',
+            desc: 'Die angeforderte Seite oder das Modul existiert nicht oder der Link ist nicht mehr gültig.',
+            route: 'Angeforderte Route:',
+            home: 'Zurück zur Übersicht',
+            edu: 'Lernzentrum',
+            quick: 'Direkt zu einem Werkzeug wechseln',
+            chain: 'Kettenvalidator',
+            tls: 'Remote-TLS-Scanner',
+            format: 'Formatkonverter',
+            trust: 'Trust-Store',
+            relayHeader: 'Einheit IX // Routentelemetrie',
+            relayIdle: 'Zielroute nicht gefunden — Ziel auswählen',
+            relayLock: 'Route erfasst: ',
+          },
+          bs: {
+            title: 'Stranica nije pronađena',
+            desc: 'Tražena stranica ili modul ne postoji ili link više nije važeći.',
+            route: 'Tražena putanja:',
+            home: 'Nazad na početnu',
+            edu: 'Centar za Učenje',
+            quick: 'Otvori alat direktno',
+            chain: 'Validator Lanca',
+            tls: 'Udaljeni TLS Skener',
+            format: 'Konverter Formata',
+            trust: 'Skladište Povjerenja',
+            relayHeader: 'Jedinica IX // Telemetrija Rute',
+            relayIdle: 'Ciljna ruta nije pronađena — odaberite odredište',
+            relayLock: 'Ruta zaključana: ',
+          },
+          'sr-Cyrl': {
+            title: 'Страница није пронађена',
+            desc: 'Тражена страница или модул не постоји или линк више није важећи.',
+            route: 'Тражена путања:',
+            home: 'Назад на почетну',
+            edu: 'Центар за Учење',
+            quick: 'Отвори алат директно',
+            chain: 'Валидатор Ланца',
+            tls: 'Удаљени TLS Скенер',
+            format: 'Конвертер Формата',
+            trust: 'Складиште Поверења',
+            relayHeader: 'Јединица IX // Телеметрија Руте',
+            relayIdle: 'Циљна рута није пронађена — изаберите одредиште',
+            relayLock: 'Рута закључана: ',
+          },
+          id: {
+            title: 'Halaman Tidak Ditemukan',
+            desc: 'Halaman atau modul yang Anda minta tidak ada atau tautannya sudah tidak berlaku.',
+            route: 'Rute yang diminta:',
+            home: 'Kembali ke Beranda',
+            edu: 'Pusat Edukasi',
+            quick: 'Buka alat secara langsung',
+            chain: 'Validator Rantai',
+            tls: 'Pemindai TLS Jarak Jauh',
+            format: 'Konverter Format',
+            trust: 'Penyimpanan Kepercayaan',
+            relayHeader: 'Unit IX // Telemetri Rute',
+            relayIdle: 'Rute tujuan tidak ditemukan — pilih tujuan',
+            relayLock: 'Rute terkunci: ',
+          },
+          pl: {
+            title: 'Strona nie została znaleziona',
+            desc: 'Żądana strona lub moduł nie istnieje albo link nie jest już prawidłowy.',
+            route: 'Żądana ścieżka:',
+            home: 'Wróć do panelu',
+            edu: 'Centrum Edukacji',
+            quick: 'Przejdź bezpośrednio do narzędzia',
+            chain: 'Walidator Łańcucha',
+            tls: 'Zdalny Skaner TLS',
+            format: 'Konwerter Formatów',
+            trust: 'Magazyn Zaufania',
+            relayHeader: 'Jednostka IX // Telemetria Trasy',
+            relayIdle: 'Nie znaleziono trasy docelowej — wybierz cel',
+            relayLock: 'Trasa namierzona: ',
+          },
+        }
+
+        const stored = localStorage.getItem('i18nextLng') || ''
+        const nav = (navigator.language || '').split('-')[0].toLowerCase()
+        const lang = COPY[stored] ? stored : nav === 'sr' ? 'sr-Cyrl' : COPY[nav] ? nav : 'en'
+        const t = COPY[lang]
+
+        document.documentElement.lang = lang
+        document.title = '404 — ' + t.title + ' | Certificate Management'
+
+        const setText = (id, text) => {
+          const el = document.getElementById(id)
+          if (el) {
+            el.textContent = text
+          }
+        }
+
+        setText('not-found-title', t.title)
+        setText('not-found-desc', t.desc)
+        setText('path-label', t.route)
+        setText('back-home', t.home)
+        setText('edu-link', t.edu)
+        setText('quick-title', t.quick)
+        setText('link-chain', t.chain)
+        setText('link-tls', t.tls)
+        setText('link-format', t.format)
+        setText('link-trust', t.trust)
+        setText('relay-header', t.relayHeader)
+        setText('relay-msg', t.relayIdle)
+
+        const requested = window.location.pathname + window.location.search
+        if (requested && requested !== '/404.html') {
+          const pathBox = document.getElementById('path-box')
+          const pathValue = document.getElementById('path-value')
+          if (pathBox && pathValue) {
+            pathValue.textContent = requested
+            pathBox.setAttribute('data-visible', 'true')
+          }
+        }
+
+        const relicStage = document.getElementById('relic-stage')
+        const relicLens = document.getElementById('relic-lens')
+        const setOpticLocked = (label) => {
+          if (relicStage) {
+            relicStage.classList.toggle('is-locked', Boolean(label))
+          }
+          const fill = label ? 'url(#s-optic-teal)' : 'url(#s-optic-alert)'
+          if (relicLens) relicLens.setAttribute('fill', fill)
+          setText('relay-msg', label ? t.relayLock + label : t.relayIdle)
+        }
+
+        document.querySelectorAll('[data-relay-link]').forEach((el) => {
+          const getLabel = () => {
+            const titleEl = el.querySelector('.route-title')
+            return (titleEl ? titleEl.textContent : el.textContent || '').trim()
+          }
+          el.addEventListener('mouseenter', () => setOpticLocked(getLabel()))
+          el.addEventListener('mouseleave', () => setOpticLocked(''))
+          el.addEventListener('focus', () => setOpticLocked(getLabel()))
+          el.addEventListener('blur', () => setOpticLocked(''))
+        })
+
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const tiltShell = document.getElementById('tilt-shell')
+          const relicOptic = document.getElementById('relic-optic')
+          const relicCore = document.getElementById('relic-core')
+          let raf = 0
+          let tx = 0
+          let ty = 0
+          let cx = 0
+          let cy = 0
+
+          const step = () => {
+            cx += (tx - cx) * 0.14
+            cy += (ty - cy) * 0.14
+            if (tiltShell) {
+              tiltShell.style.transform =
+                'perspective(720px) rotateX(' +
+                (-cy * 9).toFixed(2) +
+                'deg) rotateY(' +
+                (cx * 12).toFixed(2) +
+                'deg)'
+            }
+            if (relicOptic) {
+              relicOptic.setAttribute(
+                'transform',
+                'translate(' + (cx * 4.5).toFixed(2) + ', ' + (cy * 3.5).toFixed(2) + ')',
+              )
+            }
+            if (relicCore) {
+              relicCore.setAttribute(
+                'transform',
+                'translate(' + (cx * 3.4).toFixed(2) + ', ' + (cy * 2.8).toFixed(2) + ')',
+              )
+            }
+            if (Math.abs(tx - cx) > 0.004 || Math.abs(ty - cy) > 0.004) {
+              raf = requestAnimationFrame(step)
+            } else {
+              raf = 0
+            }
+          }
+
+          window.addEventListener(
+            'pointermove',
+            (e) => {
+              if (e.pointerType === 'touch' || !relicStage) return
+              const r = relicStage.getBoundingClientRect()
+              tx = Math.max(
+                -1,
+                Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth * 0.45)),
+              )
+              ty = Math.max(
+                -1,
+                Math.min(1, (e.clientY - (r.top + r.height * 0.42)) / (innerHeight * 0.45)),
+              )
+              if (!raf) raf = requestAnimationFrame(step)
+            },
+            { passive: true },
+          )
+        }
+      } catch {}
+    </script>
+  </body>
+</html>

@@ -1516,6 +1516,17 @@
     "errorBoundary": {
       "description": "Terjadi kesalahan tak terduga saat menampilkan modul ini.",
       "retry": "Coba Lagi"
+    },
+    "notFound": {
+      "badge": "HTTP 404",
+      "title": "Halaman Tidak Ditemukan",
+      "description": "Halaman atau modul yang Anda minta tidak ada atau tautannya sudah tidak berlaku.",
+      "requestedRoute": "Rute yang diminta:",
+      "backHome": "Kembali ke Beranda",
+      "quickLinksTitle": "Buka alat secara langsung",
+      "relayHeader": "Unit IX // Telemetri Rute",
+      "relayIdle": "Rute tujuan tidak ditemukan — pilih tujuan",
+      "relayLock": "Rute terkunci: {{target}}"
     }
   },
   "common": {

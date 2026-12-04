@@ -26,6 +26,7 @@ import styles from './AppSidebar.module.css'
 
 export interface AppSidebarProps {
   mode: AppMode
+  isNotFound?: boolean
   onModeChange: (mode: AppMode) => void
   isOpen: boolean
   onClose: () => void
@@ -51,6 +52,7 @@ const NAV_ICON_MAP: Record<NavIconName, LucideIcon> = {
 
 export const AppSidebar = memo(function AppSidebar({
   mode,
+  isNotFound = false,
   onModeChange,
   isOpen,
   onClose,
@@ -131,7 +133,7 @@ export const AppSidebar = memo(function AppSidebar({
                 <ul className={styles.navList} aria-labelledby={categoryTitleId}>
                   {category.items.map((item) => {
                     const Icon = NAV_ICON_MAP[item.iconName]
-                    const isActive = mode === item.id
+                    const isActive = !isNotFound && mode === item.id
                     return (
                       <li key={item.id}>
                         <button

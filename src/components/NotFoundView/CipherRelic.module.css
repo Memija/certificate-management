@@ -1,0 +1,211 @@
+.relicStage {
+  position: relative;
+  width: 100%;
+  max-width: 286px;
+  aspect-ratio: 320 / 380;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.auraGlow {
+  position: absolute;
+  inset: 14% 12% 24%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(248, 113, 113, 0.24) 0%,
+    rgba(20, 184, 166, 0.16) 48%,
+    transparent 74%
+  );
+  filter: blur(22px);
+  transition: background 0.28s ease;
+}
+
+.isLocked .auraGlow {
+  background: radial-gradient(
+    circle,
+    rgba(45, 212, 191, 0.34) 0%,
+    rgba(217, 158, 56, 0.18) 48%,
+    transparent 74%
+  );
+}
+
+.floatBob {
+  width: 100%;
+  height: 100%;
+  animation: relicHover 4.8s ease-in-out infinite;
+}
+
+.tiltShell {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.relicSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.55));
+}
+
+:global([data-theme='light']) .relicSvg {
+  filter: drop-shadow(0 16px 24px rgba(15, 23, 42, 0.22));
+}
+
+.orbitAura {
+  transform-origin: 160px 152px;
+  animation: auraPulse 6s ease-in-out infinite;
+}
+
+.outerGimbal {
+  transform-origin: 160px 152px;
+  animation: spinCw 38s linear infinite;
+}
+
+.innerGimbal {
+  transform-origin: 160px 152px;
+  animation: spinCcw 26s linear infinite;
+}
+
+.reticleSpin {
+  transform-origin: 160px 152px;
+  animation: spinCw 16s linear infinite;
+}
+
+.cableSwayA {
+  transform-origin: 114px 236px;
+  animation: cableSway 5.2s ease-in-out infinite;
+}
+
+.cableSwayB {
+  transform-origin: 206px 236px;
+  animation: cableSway 5.8s ease-in-out -1.4s infinite reverse;
+}
+
+.cableSwayCenter {
+  transform-origin: 160px 242px;
+  animation: cableSway 6.4s ease-in-out -0.7s infinite;
+}
+
+.stripSwayLeft {
+  transform-origin: 131px 246px;
+  animation: stripSway 4.6s ease-in-out -0.6s infinite;
+}
+
+.stripSwayRight {
+  transform-origin: 189px 246px;
+  animation: stripSway 5.1s ease-in-out -2.1s infinite reverse;
+}
+
+.coreLamp {
+  fill: #2dd4bf;
+  animation: lampPulse 2.4s ease-in-out infinite;
+}
+
+.antennaBeacon {
+  fill: #f87171;
+  animation: lampPulse 1.5s ease-in-out infinite;
+}
+
+.isLocked .antennaBeacon {
+  fill: #2dd4bf;
+}
+
+.lensGlow {
+  filter: drop-shadow(0 0 8px rgba(248, 113, 113, 0.72));
+}
+
+.isLocked .lensGlow {
+  filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.88));
+}
+
+.scanBeam {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.isLocked .scanBeam {
+  opacity: 0.92;
+}
+
+.coolantSlits {
+  animation: lampPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes relicHover {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes cableSway {
+  0%,
+  100% {
+    transform: rotate(-3.2deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes stripSway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.4deg);
+  }
+}
+
+@keyframes auraPulse {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes lampPulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes spinCw {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinCcw {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@media (max-width: 1180px) {
+  .relicStage {
+    max-width: 215px;
+  }
+}
+
+@media (max-width: 640px) {
+  .relicStage {
+    max-width: 168px;
+  }
+}

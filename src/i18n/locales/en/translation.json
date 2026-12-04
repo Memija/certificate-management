@@ -1516,6 +1516,17 @@
     "errorBoundary": {
       "description": "An unexpected error occurred while rendering this module.",
       "retry": "Try Again"
+    },
+    "notFound": {
+      "badge": "HTTP 404",
+      "title": "Page Not Found",
+      "description": "The page or module you requested does not exist or the link is no longer valid.",
+      "requestedRoute": "Requested route:",
+      "backHome": "Return to Dashboard",
+      "quickLinksTitle": "Jump directly to a tool",
+      "relayHeader": "Unit IX // Route Telemetry",
+      "relayIdle": "Target route not found — select a destination",
+      "relayLock": "Route locked: {{target}}"
     }
   },
   "common": {

@@ -1,5 +1,5 @@
-export type { AppState } from './useAppStore'
-export { resolveInitialAppMode, useAppStore } from './useAppStore'
+export type { AppState, RouteNotFoundState } from './useAppStore'
+export { resolveInitialAppMode, resolveRouteNotFoundState, useAppStore } from './useAppStore'
 export type { ThemeState } from './useThemeStore'
 export { useThemeStore } from './useThemeStore'
 export type { ToastState } from './useToastStore'

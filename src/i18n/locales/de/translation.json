@@ -1516,6 +1516,17 @@
     "errorBoundary": {
       "description": "Beim Rendern dieses Moduls ist ein unerwarteter Fehler aufgetreten.",
       "retry": "Erneut versuchen"
+    },
+    "notFound": {
+      "badge": "HTTP 404",
+      "title": "Seite nicht gefunden",
+      "description": "Die angeforderte Seite oder das Modul existiert nicht oder der Link ist nicht mehr gültig.",
+      "requestedRoute": "Angeforderte Route:",
+      "backHome": "Zurück zur Übersicht",
+      "quickLinksTitle": "Direkt zu einem Werkzeug wechseln",
+      "relayHeader": "Einheit IX // Routentelemetrie",
+      "relayIdle": "Zielroute nicht gefunden — Ziel auswählen",
+      "relayLock": "Route erfasst: {{target}}"
     }
   },
   "common": {

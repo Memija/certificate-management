@@ -1,0 +1,490 @@
+.stage {
+  --nf-bg:
+    radial-gradient(circle at 22% 45%, rgba(20, 184, 166, 0.14), transparent 40%),
+    radial-gradient(circle at 26% 52%, rgba(217, 119, 6, 0.11), transparent 48%),
+    linear-gradient(180deg, #070b12 0%, #0c121e 52%, #05080d 100%);
+  --nf-grid: rgba(182, 137, 56, 0.06);
+  --nf-scan: rgba(0, 0, 0, 0.24);
+  --nf-panel-bg: linear-gradient(160deg, rgba(16, 23, 36, 0.92), rgba(9, 13, 22, 0.96));
+  --nf-panel-border: rgba(182, 137, 56, 0.52);
+  --nf-panel-shadow: 0 28px 68px rgba(0, 0, 0, 0.8), 0 0 36px rgba(20, 184, 166, 0.11);
+  --nf-bracket: #d49b3d;
+  --nf-eyebrow: #2dd4bf;
+  --nf-title: #fde68a;
+  --nf-desc: #cbd5e1;
+  --nf-muted: #94a3b8;
+  --nf-relay-bg: linear-gradient(180deg, rgba(15, 22, 35, 0.94), rgba(9, 13, 22, 0.96));
+  --nf-relay-border: rgba(182, 137, 56, 0.55);
+  --nf-relay-bar: #14b8a6;
+  --nf-relay-text: #fde68a;
+  --nf-card-bg: linear-gradient(145deg, rgba(20, 29, 45, 0.92), rgba(11, 16, 26, 0.96));
+  --nf-card-border: rgba(182, 137, 56, 0.4);
+  --nf-card-left: #0d9488;
+  --nf-card-hover-border: rgba(234, 179, 8, 0.82);
+  --nf-card-hover-left: #2dd4bf;
+  --nf-card-hover-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), 0 0 22px rgba(20, 184, 166, 0.2);
+  --nf-card-title: #fef3c7;
+  --nf-route-bg: rgba(16, 36, 32, 0.8);
+  --nf-route-border: rgba(52, 211, 153, 0.38);
+  --nf-route-text: #6ee7b7;
+  --nf-ctrl-bg: rgba(16, 24, 38, 0.88);
+  --nf-ctrl-border: rgba(182, 137, 56, 0.48);
+  --nf-ctrl-text: #fde68a;
+  --nf-ctrl-hover-bg: rgba(24, 36, 56, 0.96);
+  --nf-ctrl-hover-border: rgba(45, 212, 191, 0.72);
+  --nf-ctrl-hover-text: #fffbeb;
+  --nf-banner-bg: rgba(13, 19, 30, 0.72);
+  --nf-banner-border: rgba(182, 137, 56, 0.35);
+  --nf-banner-icon: #d97706;
+  --nf-code-bg: rgba(15, 118, 110, 0.24);
+  --nf-code-border: rgba(182, 137, 56, 0.38);
+  --nf-code-text: #fde68a;
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: 1120px;
+  margin: 0.75rem auto 2rem;
+  padding: 1.75rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--nf-bg);
+  border: 1px solid var(--nf-banner-border);
+}
+
+:global([data-theme='light']) .stage {
+  --nf-bg:
+    radial-gradient(circle at 22% 45%, rgba(13, 148, 136, 0.09), transparent 40%),
+    radial-gradient(circle at 26% 52%, rgba(217, 119, 6, 0.08), transparent 48%),
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 52%, #e2e8f0 100%);
+  --nf-grid: rgba(161, 98, 7, 0.08);
+  --nf-scan: rgba(15, 23, 42, 0.04);
+  --nf-panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98));
+  --nf-panel-border: rgba(180, 125, 42, 0.44);
+  --nf-panel-shadow: 0 22px 54px rgba(15, 23, 42, 0.1), 0 4px 16px rgba(180, 83, 9, 0.06);
+  --nf-bracket: #b45309;
+  --nf-eyebrow: #0f766e;
+  --nf-title: #0f172a;
+  --nf-desc: #334155;
+  --nf-muted: #475569;
+  --nf-relay-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98));
+  --nf-relay-border: rgba(180, 125, 42, 0.48);
+  --nf-relay-bar: #0d9488;
+  --nf-relay-text: #0f172a;
+  --nf-card-bg: linear-gradient(145deg, #ffffff, #f8fafc);
+  --nf-card-border: rgba(180, 125, 42, 0.36);
+  --nf-card-left: #0d9488;
+  --nf-card-hover-border: rgba(180, 83, 9, 0.72);
+  --nf-card-hover-left: #14b8a6;
+  --nf-card-hover-shadow: 0 14px 30px rgba(15, 23, 42, 0.1), 0 0 18px rgba(13, 148, 136, 0.1);
+  --nf-card-title: #0f172a;
+  --nf-route-bg: #ecfdf5;
+  --nf-route-border: rgba(5, 150, 105, 0.32);
+  --nf-route-text: #047857;
+  --nf-ctrl-bg: rgba(255, 255, 255, 0.94);
+  --nf-ctrl-border: rgba(180, 125, 42, 0.44);
+  --nf-ctrl-text: #0f172a;
+  --nf-ctrl-hover-bg: #f0fdfa;
+  --nf-ctrl-hover-border: rgba(13, 148, 136, 0.58);
+  --nf-ctrl-hover-text: #0f766e;
+  --nf-banner-bg: rgba(241, 245, 249, 0.88);
+  --nf-banner-border: rgba(180, 125, 42, 0.38);
+  --nf-banner-icon: #b45309;
+  --nf-code-bg: rgba(13, 148, 136, 0.1);
+  --nf-code-border: rgba(180, 125, 42, 0.36);
+  --nf-code-text: #0f766e;
+}
+
+:is(.gridBackdrop, .scanlines) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gridBackdrop {
+  background-image:
+    linear-gradient(var(--nf-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--nf-grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 85% at 50% 50%, #000 40%, transparent 100%);
+}
+
+.scanlines {
+  background: repeating-linear-gradient(0deg, transparent 0, transparent 3px, var(--nf-scan) 4px);
+  opacity: 0.5;
+}
+
+.stageGrid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(250px, 37%) minmax(320px, 63%);
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.pedestal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.relayCaption {
+  width: 100%;
+  max-width: 340px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 5px;
+  background: var(--nf-relay-bg);
+  border: 1px solid var(--nf-relay-border);
+  border-top: 2px solid var(--nf-relay-bar);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.relayMessage {
+  font: 600 0.74rem / 1.45 var(--font-mono);
+  color: var(--nf-relay-text);
+  min-height: 2.9em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sanctumPanel {
+  position: relative;
+  min-width: 0;
+  background: var(--nf-panel-bg);
+  border: 1px solid var(--nf-panel-border);
+  border-radius: 8px;
+  padding: 1.85rem;
+  box-shadow: var(--nf-panel-shadow);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.sanctumPanel::before,
+.sanctumPanel::after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: var(--nf-bracket);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.sanctumPanel::before {
+  top: -2px;
+  left: -2px;
+  border-width: 3px 0 0 3px;
+}
+
+.sanctumPanel::after {
+  bottom: -2px;
+  right: -2px;
+  border-width: 0 3px 3px 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 600 0.72rem var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nf-eyebrow);
+  margin-bottom: 0.4rem;
+}
+
+.faultDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger-color);
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.7);
+}
+
+.headingRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.4rem;
+}
+
+.codeNumeral {
+  font: 800 clamp(2rem, 4.5vw, 2.6rem) / 1 var(--font-mono);
+  letter-spacing: -0.04em;
+  color: var(--danger-color);
+}
+
+.title {
+  margin: 0;
+  font:
+    700 clamp(1.38rem, 2.8vw, 1.85rem) / 1.2 Georgia,
+    'Palatino Linotype',
+    serif;
+  letter-spacing: 0.02em;
+  color: var(--nf-title);
+}
+
+.description {
+  margin: 0;
+  color: var(--nf-desc);
+  font-size: 0.91rem;
+  line-height: 1.56;
+}
+
+.requestedBox {
+  padding: 0.65rem 0.9rem;
+  border-radius: 5px;
+  background: var(--nf-relay-bg);
+  border: 1px solid var(--nf-relay-border);
+  border-left: 3px solid var(--danger-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.relayHeader {
+  font: 600 0.68rem var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--nf-eyebrow);
+}
+
+.relayValue {
+  font: 600 0.82rem var(--font-mono);
+  color: var(--nf-relay-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+:is(.primaryCta, .secondaryCta) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.12rem;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.primaryCta {
+  border: 1px solid rgba(217, 158, 56, 0.72);
+  background: linear-gradient(135deg, #1b2d48, #0f1b2e);
+  color: #fde68a;
+  font:
+    700 0.88rem Georgia,
+    'Palatino Linotype',
+    serif;
+  letter-spacing: 0.03em;
+  box-shadow: 0 6px 20px rgba(13, 148, 136, 0.22);
+}
+
+.primaryCta:hover {
+  transform: translateY(-1px);
+  border-color: rgba(45, 212, 191, 0.8);
+  background: linear-gradient(135deg, #0f766e, #172554);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(20, 184, 166, 0.32);
+}
+
+.secondaryCta {
+  background: var(--nf-ctrl-bg);
+  border: 1px solid var(--nf-ctrl-border);
+  color: var(--nf-ctrl-text);
+  font: 600 0.84rem var(--font-sans);
+}
+
+.secondaryCta:hover {
+  background: var(--nf-ctrl-hover-bg);
+  border-color: var(--nf-ctrl-hover-border);
+  color: var(--nf-ctrl-hover-text);
+}
+
+.quickLinksSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.quickLinksHeading {
+  margin: 0;
+  font: 600 0.72rem var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nf-muted);
+}
+
+.quickLinksGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 0.7rem;
+}
+
+.routeCard {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  gap: 0.8rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 6px;
+  background: var(--nf-card-bg);
+  border: 1px solid var(--nf-card-border);
+  border-left: 3px solid var(--nf-card-left);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.routeCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--nf-card-hover-border);
+  border-left-color: var(--nf-card-hover-left);
+  box-shadow: var(--nf-card-hover-shadow);
+}
+
+.routeIconBox {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #1b283d, #0d1422);
+  border: 1px solid rgba(202, 152, 62, 0.65);
+  color: #2dd4bf;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.routeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.routeTitle {
+  font: 700 0.86rem var(--font-sans);
+  color: var(--nf-card-title);
+}
+
+.routeBadge {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: 600 0.66rem var(--font-mono);
+  padding: 0.1rem 0.42rem;
+  border-radius: 4px;
+  background: var(--nf-route-bg);
+  border: 1px solid var(--nf-route-border);
+  color: var(--nf-route-text);
+}
+
+.routeArrow {
+  color: var(--nf-eyebrow);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.routeCard:hover .routeArrow {
+  transform: translateX(3px);
+}
+
+.footerBanner {
+  padding: 0.65rem 0.9rem;
+  border-radius: 5px;
+  border: 1px dashed var(--nf-banner-border);
+  background: var(--nf-banner-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  color: var(--nf-muted);
+  font-size: 0.78rem;
+}
+
+.footerBannerLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+
+.footerBannerIcon {
+  color: var(--nf-banner-icon);
+  flex-shrink: 0;
+}
+
+.footerBannerCode {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: 600 0.68rem var(--font-mono);
+  color: var(--nf-code-text);
+  background: var(--nf-code-bg);
+  border: 1px solid var(--nf-code-border);
+  padding: 0.18rem 0.48rem;
+  border-radius: 4px;
+}
+
+@media (max-width: 1180px) {
+  .stage {
+    margin: 0.25rem auto 1.25rem;
+    padding: 1rem;
+  }
+
+  .stageGrid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .sanctumPanel {
+    padding: 1.35rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .stage {
+    padding: 0.75rem;
+    border-radius: 10px;
+  }
+
+  .pedestal {
+    gap: 0.65rem;
+    padding: 0.2rem 0;
+  }
+
+  .sanctumPanel {
+    padding: 1.1rem;
+    gap: 1rem;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  :is(.primaryCta, .secondaryCta) {
+    width: 100%;
+  }
+}
