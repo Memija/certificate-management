@@ -23,19 +23,19 @@ id = "GHSA-w5hq-g745-h8pq"
 ignoreUntil = 2027-04-30
 reason = "Mitigated: dev-only transitive dependency of @lhci/cli, which only invokes uuid.v4() without custom buffer arguments."
 
-# glob — AbortSignal Cancellation Bypass (dev-only via license-checker-rseidelsohn / @npmcli/arborist)
+# glob@10.5.0 — AbortSignal Cancellation Bypass (dev-only via license-checker-rseidelsohn / @cyclonedx/cyclonedx-npm)
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"
 ignoreUntil = 2027-04-30
-reason = "Mitigated: dev-only CLI dependency of license-checker-rseidelsohn running exclusively against trusted local node_modules."
+reason = "Mitigated: dev-only CLI dependency of license-checker-rseidelsohn and @cyclonedx/cyclonedx-npm running exclusively against trusted local node_modules."
 
-# minimatch — ReDoS via globparts Amplification (dev-only via license-checker-rseidelsohn / @npmcli/arborist)
+# minimatch@9.0.9 / 10.2.6 — ReDoS via globparts Amplification (dev-only via license-checker-rseidelsohn / @cyclonedx/cyclonedx-npm)
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-04-30
-reason = "Mitigated: dev-only CLI dependency of license-checker-rseidelsohn with no untrusted user glob patterns."
+reason = "Mitigated: dev-only CLI dependency of license-checker-rseidelsohn and @cyclonedx/cyclonedx-npm with no untrusted user glob patterns."
 
-# picomatch — ReDoS via Repeated Extglobs (dev-only via vite / vitest / typescript-eslint, no upstream fix)
+# picomatch@4.0.7 — ReDoS via Repeated Extglobs (dev-only via vite / vitest / lint-staged / tinyglobby, no upstream fix)
 [[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
 ignoreUntil = 2027-04-30
