@@ -3,52 +3,133 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Certificate Management</title>
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" type="image/png" href="/favicon.png" sizes="32x32" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="application-name" content="Certificate Management" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Certificate Management" />
     <meta name="theme-color" content="#080f14" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta
       name="description"
       content="Certificate Management — Modern local-first X.509 certificate, PKI, and UEFI Secure Boot inspection and management application."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Certificate Management" />
     <meta property="og:title" content="Certificate Management" />
     <meta
       property="og:description"
       content="Certificate Management — Modern local-first X.509 certificate, PKI, and UEFI Secure Boot inspection and management application."
     />
     <meta property="og:image" content="/android-chrome-512x512.png" />
-    <title>Certificate Management</title>
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Certificate Management application icon" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Certificate Management" />
+    <meta
+      name="twitter:description"
+      content="Certificate Management — Modern local-first X.509 certificate, PKI, and UEFI Secure Boot inspection and management application."
+    />
+    <meta name="twitter:image" content="/android-chrome-512x512.png" />
+    <meta name="twitter:image:alt" content="Certificate Management application icon" />
     <script>
-      try {
-        const storedTheme = localStorage.getItem('app-theme')
-        const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      ;(() => {
+        const readStorage = (key) => {
+          try {
+            return localStorage.getItem(key)
+          } catch {
+            return null
+          }
+        }
+
+        const isThemeCustom = readStorage('app-theme-customized') === 'true'
+        const storedTheme = isThemeCustom ? readStorage('app-theme') : null
+        const prefersDark =
+          typeof matchMedia === 'function'
+            ? (matchMedia('(prefers-color-scheme: dark)')?.matches ?? true)
+            : true
         const resolvedTheme =
-          storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : systemTheme
+          storedTheme === 'light' || storedTheme === 'dark'
+            ? storedTheme
+            : prefersDark
+              ? 'dark'
+              : 'light'
         document.documentElement.setAttribute('data-theme', resolvedTheme)
 
-        const supportedLang = /^(en|de|bs|sr-Cyrl|id|pl)$/
-        const storedLang = localStorage.getItem('i18nextLng')
-        const systemLang = (navigator.language || '').split('-')[0].toLowerCase()
-        if (storedLang && supportedLang.test(storedLang)) {
-          document.documentElement.lang = storedLang
-        } else if (systemLang === 'sr') {
-          document.documentElement.lang = 'sr-Cyrl'
-        } else if (supportedLang.test(systemLang)) {
-          document.documentElement.lang = systemLang
+        const normalizeLang = (tag) => {
+          if (!tag || typeof tag !== 'string') {
+            return null
+          }
+          const lower = tag.trim().replace(/_/g, '-').toLowerCase()
+          if (lower === 'sr-cyrl' || lower.startsWith('sr-cyrl-')) {
+            return 'sr-Cyrl'
+          }
+          if (lower === 'sr-latn' || lower.startsWith('sr-latn-')) {
+            return 'bs'
+          }
+          const primary = lower.split('-')[0]
+          if (primary === 'de' || primary === 'pl' || primary === 'en') {
+            return primary
+          }
+          if (primary === 'bs' || primary === 'hr') {
+            return 'bs'
+          }
+          if (primary === 'sr') {
+            return 'sr-Cyrl'
+          }
+          if (primary === 'id' || primary === 'in') {
+            return 'id'
+          }
+          return null
         }
-      } catch {}
+
+        try {
+          const params = new URLSearchParams(location.search)
+          const queryLang = normalizeLang(params.get('lng') || params.get('lang'))
+          const storedLang =
+            readStorage('app-language-customized') === 'true'
+              ? normalizeLang(readStorage('i18nextLng'))
+              : null
+          const navLangs = Array.isArray(navigator.languages)
+            ? navigator.languages
+            : navigator.language
+              ? [navigator.language]
+              : []
+          let browserLang = null
+          for (const tag of navLangs) {
+            const matched = normalizeLang(tag)
+            if (matched) {
+              browserLang = matched
+              break
+            }
+          }
+          const intlLang =
+            !queryLang && !storedLang && !browserLang
+              ? normalizeLang(Intl.DateTimeFormat().resolvedOptions().locale)
+              : null
+          const resolvedLang = queryLang || storedLang || browserLang || intlLang
+          if (resolvedLang) {
+            document.documentElement.lang = resolvedLang
+          }
+        } catch {
+          // Keep default lang="en" fallback
+        }
+      })()
     </script>
   </head>
 
   <body>
-    <noscript>Certificate Management requires JavaScript to run locally in your browser.</noscript>
+    <noscript>
+      <p>Certificate Management requires JavaScript to run locally in your browser.</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
