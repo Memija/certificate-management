@@ -11,11 +11,13 @@ import tseslint from 'typescript-eslint'
 export default defineConfig([
   globalIgnores([
     'dist',
+    'dist-ssr',
     'coverage',
     'coverage-ts',
     '.firebase',
     '.lighthouseci',
     'lighthouse-reports',
+    '.scannerwork',
     'zap-reports',
     'sarif-results',
     'codeql-db',
@@ -23,23 +25,32 @@ export default defineConfig([
     'test-samples',
   ]),
   {
+    name: 'project/base',
     files: ['**/*.{ts,tsx,js,mjs}'],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-      security.configs.recommended,
-    ],
+    extends: [js.configs.recommended, tseslint.configs.recommended, security.configs.recommended],
     plugins: {
       'simple-import-sort': simpleImportSort,
+    },
+    linterOptions: {
+      reportUnusedDisableDirectives: 'error',
+      reportUnusedInlineConfigs: 'error',
+    },
+    languageOptions: {
+      ecmaVersion: 'latest',
     },
     rules: {
       'security/detect-object-injection': 'off',
       'security/detect-non-literal-fs-filename': 'off',
       'security/detect-non-literal-regexp': 'off',
       'security/detect-unsafe-regex': 'off',
+      'default-case-last': 'error',
       eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      'no-self-compare': 'error',
+      'no-throw-literal': 'error',
       'no-var': 'error',
       'prefer-const': 'error',
       'max-depth': ['error', 4],
@@ -51,7 +62,12 @@ export default defineConfig([
       ],
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+        },
       ],
       'simple-import-sort/imports': [
         'error',
@@ -69,14 +85,24 @@ export default defineConfig([
         },
       ],
       'simple-import-sort/exports': 'error',
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
+  },
+  {
+    name: 'project/app-react',
+    files: ['src/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended],
     languageOptions: {
-      ecmaVersion: 'latest',
       globals: globals.browser,
     },
   },
   {
+    name: 'project/app-react-refresh',
+    files: ['src/**/*.tsx'],
+    ignores: ['**/*.test.tsx', '**/*.spec.tsx'],
+    extends: [reactRefresh.configs.vite],
+  },
+  {
+    name: 'project/app-no-console',
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: {
@@ -84,7 +110,8 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/components/**/*.tsx'],
+    name: 'project/app-component-limits',
+    files: ['src/**/*.tsx'],
     ignores: ['**/*.test.tsx', '**/*.spec.tsx'],
     rules: {
       'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
@@ -92,7 +119,8 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/{config,data,hooks,i18n,store,utils}/**/*.ts'],
+    name: 'project/app-module-limits',
+    files: ['src/{components,config,data,hooks,i18n,store,utils}/**/*.ts'],
     ignores: ['**/*.test.ts', '**/*.spec.ts'],
     rules: {
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
@@ -100,20 +128,35 @@ export default defineConfig([
     },
   },
   {
+    name: 'project/vite-plugins-env',
     files: ['vite-plugins/**/*.ts'],
-    ignores: ['**/*.test.ts', '**/*.spec.ts'],
     languageOptions: {
       globals: globals.node,
     },
     rules: {
-      'no-console': ['error', { allow: ['warn', 'error'] }],
       'security/detect-child-process': 'off',
+    },
+  },
+  {
+    name: 'project/vite-plugins-limits',
+    files: ['vite-plugins/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/*.spec.ts'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
     },
   },
   {
+    name: 'project/node-scripts-and-configs',
     files: ['scripts/**/*.{js,mjs}', '*.config.{js,ts}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
+    name: 'project/lighthouse-flow-browser-eval',
+    files: ['scripts/lighthouse-flow.mjs'],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -122,6 +165,7 @@ export default defineConfig([
     },
   },
   {
+    name: 'project/scripts-limits',
     files: ['scripts/**/*.{js,mjs}'],
     ignores: ['**/*.test.{js,mjs}', '**/*.spec.{js,mjs}'],
     rules: {
@@ -133,6 +177,8 @@ export default defineConfig([
   },
   eslintConfigPrettier,
   {
+    // Re-enabled after eslint-config-prettier, which disables `curly` by default.
+    name: 'project/enforce-curly',
     files: ['**/*.{ts,tsx,js,mjs}'],
     rules: {
       curly: ['error', 'all'],

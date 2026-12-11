@@ -37,7 +37,7 @@ This means you and your company can fix bugs and submit pull requests without tr
    npm install
    ```
 
-4. **Run the development server**:
+4. **Run the development server** (available at `http://localhost:5173`):
 
    ```bash
    npm run dev
@@ -82,30 +82,30 @@ ComponentName/
 
 ### ♿ Accessibility & Lighthouse (`100%` Gate)
 
-- CI and local Lighthouse audits enforce **`100` (`1.0`)** on **Accessibility**, **Best Practices**, and **SEO** (`Performance >= 80`) across mobile, desktop, and user flows.
-- Maintain WCAG AA color contrast in both dark (`[data-theme='dark']`) and light (`[data-theme='light']`) themes, follow sequential heading hierarchy (`<h1>` → `<h2>` → `<h3>`), and never attach an `aria-label` that omits a button's visible text (WCAG 2.5.3).
+- CI and local Lighthouse audits enforce **`100` (`1.0`)** on **Accessibility**, **Best Practices**, and **SEO** (`Performance >= 80`, `CLS <= 0.1`, `TBT <= 300ms`, and **`0` console errors** across all runs) across mobile, desktop, and user flows.
+- Maintain WCAG AA color contrast in both dark (`:root`) and light (`[data-theme='light']`) themes (verified by `src/index.css.test.ts`), follow sequential heading hierarchy (`<h1>` → `<h2>` → `<h3>`), and never attach an `aria-label` that omits a button's visible text (WCAG 2.5.3).
 
 ---
 
 ## ✅ Checklist for Pull Requests
 
-Automated **Husky Git hooks** run secret scanning and `lint-staged` on `pre-commit`, validate Conventional Commits via Commitlint on `commit-msg`, and run `npm run typecheck` + `npm run security:audit` on `pre-push`.
+Automated **Husky Git hooks** run `npm run security:secrets` and `lint-staged` on `pre-commit`, validate Conventional Commits via Commitlint on `commit-msg`, and run `npm run typecheck` + `npm run security:audit` on `pre-push`.
 
 Before opening a pull request, please verify:
 
 - [ ] **Formatting**: `npm run format:check` passes (or run `npm run format`).
-- [ ] **Linting**: `npm run lint` passes with zero warnings (`--max-warnings 0`).
-- [ ] **Type Safety**: `npm run typecheck` passes (`tsc -b --noEmit` with zero `any` types).
-- [ ] **Unit Tests**: `npm run test:run` (or `npm run test:coverage`) passes in Vitest, with co-located `*.test.ts(x)` coverage for new features or bug fixes.
-- [ ] **Lighthouse Audits**: `npm run lighthouse` and `npm run lighthouse:flows:quick` pass if your change touches UI, styles, or navigation.
+- [ ] **Linting**: `npm run lint` passes with zero warnings (`--max-warnings 0`, zero `any` types; use `npm run lint:fix` for auto-fixable issues).
+- [ ] **Type Safety**: `npm run typecheck` passes (`tsc -b --noEmit` across app and Node project references).
+- [ ] **Unit Tests & Coverage**: `npm run test:run` (or `npm run test:coverage`) passes in Vitest (`>= 80%` lines, statements, functions; `>= 70%` branches), with co-located `*.test.ts(x)` or `scripts/*.spec.js` tests for new features or bug fixes.
+- [ ] **Build & Lighthouse Audits**: Run `npm run build` followed by `npm run lighthouse` and `npm run lighthouse:flows:quick` if your change touches UI, styles, or navigation.
 - [ ] **Full Gate (Recommended)**: Run `npm run validate` to execute all formatting, linting, typechecking, security, build, coverage, and Lighthouse checks in one command.
-- [ ] **Conventional Commits**: Use descriptive Conventional Commit messages (`feat:`, `fix:`, `refactor:`, `perf:`, `test:`, `docs:`, `chore:`, `ci:`, `build:`, `style:` — e.g., `feat(csr): add wildcard SAN validation warning`).
+- [ ] **Conventional Commits**: Use descriptive Conventional Commit messages (`max 120`-character header; types: `feat:`, `fix:`, `refactor:`, `perf:`, `test:`, `docs:`, `chore:`, `ci:`, `build:`, `style:`, `revert:` — e.g., `feat(csr): add wildcard SAN validation warning`).
 
 ---
 
 ## 📬 Reporting Issues
 
-If you have found a bug or have a suggestion, please open a **GitHub Issue** with:
+If you have found a bug or have a suggestion, please open a [GitHub Issue](https://github.com/Memija/certificate-management/issues) using the bug report or feature request template with:
 
 - A clear description of the issue or proposal.
 - Steps to reproduce the bug.
