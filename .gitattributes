@@ -1,14 +1,23 @@
 # Enforce LF line endings across all text files to match .editorconfig and .prettierrc
 * text=auto eol=lf
 
-# Binary image, font, and cryptographic container assets
+# Mark generated lockfile for GitHub Linguist and collapsed diffs
+package-lock.json linguist-generated=true
+
+# Binary image and font assets
 *.png binary
 *.ico binary
 *.webp binary
 *.woff binary
 *.woff2 binary
+
+# Binary cryptographic containers, DER blobs, and UEFI Secure Boot artifacts
 *.jks binary
 *.keystore binary
 *.pfx binary
 *.p12 binary
 *.der binary
+*.esl binary
+*.auth binary
+*-der.* binary
+test-certs/test.crl binary
