@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { createAsyncCache } from './async-cache.ts'
 import {
   createApiMiddlewarePlugin,
+  ensureHttpMethod,
   getErrorMessage,
   getErrorStatusCode,
   HttpRequestError,
@@ -46,9 +47,21 @@ interface CertSpotterIssuance {
   tbs_sha256?: string
 }
 
+const MAX_DOMAIN_LENGTH = 253
+const VALID_CT_DOMAIN_RE =
+  /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i
+
 const CRT_SH_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 const CERTSPOTTER_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+
+function normalizeCtDomain(rawDomain: string): string | null {
+  const cleaned = rawDomain.trim().replace(/\.$/, '').toLowerCase()
+  if (!cleaned || cleaned.length > MAX_DOMAIN_LENGTH || !VALID_CT_DOMAIN_RE.test(cleaned)) {
+    return null
+  }
+  return cleaned
+}
 
 async function fetchJsonWithTimeout(
   url: string,
@@ -101,6 +114,8 @@ function mapCertSpotterIssuance(
 }
 
 async function queryCtProviders(normDomain: string): Promise<CtSearchSuccessPayload> {
+  let primaryFailure = 'crt.sh returned no records'
+
   try {
     const fetchUrl = `https://crt.sh/?q=${encodeURIComponent(normDomain)}&output=json`
     const crtData = await fetchJsonWithTimeout(fetchUrl, 6000, CRT_SH_USER_AGENT)
@@ -113,24 +128,24 @@ async function queryCtProviders(normDomain: string): Promise<CtSearchSuccessPayl
       }
     }
   } catch (crtError: unknown) {
-    console.warn(
-      `crt.sh unavailable for ${normDomain} (${getErrorMessage(crtError)}), trying CertSpotter fallback...`,
-    )
+    primaryFailure = `crt.sh unavailable (${getErrorMessage(crtError)})`
+    console.warn(`${primaryFailure} for ${normDomain}, trying CertSpotter fallback...`)
   }
 
   try {
-    const csUrl = `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(normDomain)}&include_subdomains=true&expand=dns_names&expand=issuer`
+    const certSpotterDomain = normDomain.replace(/^\*\./, '')
+    const csUrl = `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(certSpotterDomain)}&include_subdomains=true&expand=dns_names&expand=issuer`
     const csData = await fetchJsonWithTimeout(csUrl, 8000, CERTSPOTTER_USER_AGENT)
     if (Array.isArray(csData) && csData.length > 0) {
       const mapped = (csData as CertSpotterIssuance[]).map((item, idx) =>
-        mapCertSpotterIssuance(item, idx, normDomain),
+        mapCertSpotterIssuance(item, idx, certSpotterDomain),
       )
       return {
         ok: true,
         data: mapped,
         provider: 'certspotter',
         rateLimited: true,
-        primaryError: 'crt.sh rate-limited (429/502)',
+        primaryError: primaryFailure,
       }
     }
   } catch (csError: unknown) {
@@ -147,6 +162,10 @@ export function ctSearchApiPlugin(): Plugin {
   const cache = createAsyncCache<CtSearchSuccessPayload>(120_000)
 
   return createApiMiddlewarePlugin('ct-search-api', '/api/ctsearch', async (req, res) => {
+    if (!ensureHttpMethod(req, res, 'GET')) {
+      return
+    }
+
     const url = parseRequestUrl(req)
     const domain = url.searchParams.get('domain')
     const refresh = url.searchParams.get('refresh') === 'true'
@@ -156,7 +175,11 @@ export function ctSearchApiPlugin(): Plugin {
       return
     }
 
-    const normDomain = domain.trim().toLowerCase()
+    const normDomain = normalizeCtDomain(domain)
+    if (!normDomain) {
+      sendJson(res, 400, { ok: false, error: 'Invalid "domain" query parameter', statusCode: 400 })
+      return
+    }
 
     try {
       const payload = await cache.getOrLoad(`ct:${normDomain}`, refresh, () =>

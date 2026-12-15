@@ -7,6 +7,7 @@ import type { Plugin } from 'vite'
 import { createAsyncCache } from './async-cache.ts'
 import {
   createApiMiddlewarePlugin,
+  ensureHttpMethod,
   getErrorMessage,
   HttpRequestError,
   parseRequestUrl,
@@ -30,16 +31,16 @@ export interface OcspRevocationResult {
   crlUrl: string | null
 }
 
-function validateX509Buffer(certBuf: Buffer, b64: string): boolean {
+function parseValidatedX509(certBuf: Buffer, b64: string): Buffer | null {
   try {
-    new crypto.X509Certificate(certBuf)
-    return true
+    return new crypto.X509Certificate(certBuf).raw
   } catch {
     try {
-      new crypto.X509Certificate(`-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----`)
-      return true
+      return new crypto.X509Certificate(
+        `-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----`,
+      ).raw
     } catch {
-      return false
+      return null
     }
   }
 }
@@ -58,9 +59,15 @@ function describeInvalidCertError(certBuf: Buffer, b64: string): string {
   return 'The provided data is not a valid X.509 certificate.'
 }
 
-function extractExecFailureStdout(error: unknown): string | null {
-  if (error && typeof error === 'object' && 'stdout' in error && typeof error.stdout === 'string') {
+function extractExecFailureOutput(error: unknown): string | null {
+  if (!error || typeof error !== 'object') {
+    return null
+  }
+  if ('stdout' in error && typeof error.stdout === 'string' && error.stdout.trim()) {
     return error.stdout
+  }
+  if ('stderr' in error && typeof error.stderr === 'string' && error.stderr.trim()) {
+    return error.stderr
   }
   return null
 }
@@ -109,7 +116,7 @@ async function runCertutilOcspCheck(certBuf: Buffer): Promise<OcspRevocationResu
   }
 
   const certPath = path.join(os.tmpdir(), `ocsp_check_${crypto.randomUUID()}.cer`)
-  await fs.writeFile(certPath, certBuf)
+  await fs.writeFile(certPath, certBuf, { mode: 0o600 })
 
   let output = ''
   try {
@@ -121,12 +128,12 @@ async function runCertutilOcspCheck(certBuf: Buffer): Promise<OcspRevocationResu
     })
     output = stdout
   } catch (error: unknown) {
-    const stdout = extractExecFailureStdout(error)
+    const execOutput = extractExecFailureOutput(error)
     const errMsg = getErrorMessage(error)
-    if (!stdout && isCommandUnavailableError(errMsg)) {
+    if (!execOutput && isCommandUnavailableError(errMsg)) {
       throw new Error(errMsg)
     }
-    output = stdout || errMsg
+    output = execOutput || errMsg
   } finally {
     await safeUnlink(certPath)
   }
@@ -138,8 +145,7 @@ export function ocspApiPlugin(): Plugin {
   const cache = createAsyncCache<OcspRevocationResult>(30_000)
 
   return createApiMiddlewarePlugin('ocsp-api', '/api/ocsp', async (req, res) => {
-    if (req.method !== 'POST') {
-      sendJson(res, 405, { ok: false, error: 'Method Not Allowed', statusCode: 405 })
+    if (!ensureHttpMethod(req, res, 'POST')) {
       return
     }
 
@@ -169,17 +175,18 @@ export function ocspApiPlugin(): Plugin {
 
     const b64 = body.certB64.trim()
     const certBuf = Buffer.from(b64, 'base64')
-    if (!validateX509Buffer(certBuf, b64)) {
+    const canonicalDer = parseValidatedX509(certBuf, b64)
+    if (!canonicalDer) {
       const errorMsg = describeInvalidCertError(certBuf, b64)
       sendJson(res, 400, { ok: false, error: errorMsg, statusCode: 400 })
       return
     }
 
     try {
-      const certHash = crypto.createHash('sha256').update(certBuf).digest('hex')
+      const certHash = crypto.createHash('sha256').update(canonicalDer).digest('hex')
       const bypassCache = refreshQuery || Boolean(body.refresh)
       const resultData = await cache.getOrLoad(`ocsp:${certHash}`, bypassCache, () =>
-        runCertutilOcspCheck(certBuf),
+        runCertutilOcspCheck(canonicalDer),
       )
       sendJson(res, 200, { ok: true, data: resultData })
     } catch (error: unknown) {

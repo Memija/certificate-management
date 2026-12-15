@@ -48,17 +48,33 @@ export function getErrorStatusCode(error: unknown, fallback = 500): number {
 }
 
 export function parseRequestUrl(req: IncomingMessage): URL {
-  const host = req.headers.host || 'localhost'
-  return new URL(req.url || '/', `http://${host}`)
+  return new URL(req.url || '/', 'http://localhost')
 }
 
 export function sendJson(res: ServerResponse, statusCode: number, payload: unknown): void {
-  if (res.writableEnded) {
+  if (res.writableEnded || res.headersSent) {
     return
   }
   res.statusCode = statusCode
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
   res.end(JSON.stringify(payload))
+}
+
+export function ensureHttpMethod(
+  req: IncomingMessage,
+  res: ServerResponse,
+  allowedMethod: 'GET' | 'POST',
+): boolean {
+  const method = (req.method || 'GET').toUpperCase()
+  if (method === allowedMethod) {
+    return true
+  }
+  if (!res.writableEnded && !res.headersSent) {
+    res.setHeader('Allow', allowedMethod)
+  }
+  sendJson(res, 405, { ok: false, error: 'Method Not Allowed', statusCode: 405 })
+  return false
 }
 
 /**
@@ -128,6 +144,14 @@ export function readJsonBody<T = Record<string, unknown>>(
       }
       settled = true
       reject(err)
+    })
+
+    req.on('close', () => {
+      if (settled || req.complete) {
+        return
+      }
+      settled = true
+      reject(new HttpRequestError(499, 'Client closed request'))
     })
   })
 }

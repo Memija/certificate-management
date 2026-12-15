@@ -17,6 +17,7 @@ import {
 } from './cert-store-helpers.ts'
 import {
   createApiMiddlewarePlugin,
+  ensureHttpMethod,
   getErrorMessage,
   parseRequestUrl,
   sendJson,
@@ -36,13 +37,14 @@ async function fetchLocationStoresBatch(
     ? await runElevatedPowerShellScript({
         prefix: 'certstore',
         outputExtension: 'json',
-        timeoutMs: 30_000,
+        timeoutMs: 60_000,
         buildScript: (escapedOutPath) => `
 try {
 ${coreBody}
     [System.IO.File]::WriteAllText('${escapedOutPath}', $ser.Serialize($allStores), [System.Text.Encoding]::UTF8)
 } catch {
-    [PSCustomObject]@{ error = $_.Exception.Message } | ConvertTo-Json -Compress | Out-File -FilePath '${escapedOutPath}' -Encoding utf8
+    $errJson = [PSCustomObject]@{ error = $_.Exception.Message } | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $errJson, [System.Text.Encoding]::UTF8)
 }
 `,
       })
@@ -65,6 +67,10 @@ export function certStoreApiPlugin(): Plugin {
   const expiryCache = createAsyncCache<ExpiryBatchEntry[]>(CERT_STORE_CACHE_TTL_MS)
 
   return createApiMiddlewarePlugin('cert-store-api', '/api/certstore', async (req, res) => {
+    if (!ensureHttpMethod(req, res, 'GET')) {
+      return
+    }
+
     const url = parseRequestUrl(req)
     const batchMode = url.searchParams.get('batch')
     const refresh = url.searchParams.get('refresh') === 'true'

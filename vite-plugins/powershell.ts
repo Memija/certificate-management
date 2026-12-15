@@ -7,7 +7,8 @@ import { promisify } from 'node:util'
 
 export const execFileAsync = promisify(execFile)
 
-const COMMAND_UNAVAILABLE_RE = /powershell\.exe.*not found|certutil.*not found|ENOENT/i
+const COMMAND_UNAVAILABLE_RE =
+  /powershell\.exe.*not found|certutil.*not found|spawn\s+(?:powershell\.exe|certutil(?:\.exe)?)\s+ENOENT/i
 const SAFE_PREFIX_RE = /^[a-zA-Z0-9_-]+$/
 
 export interface ElevatedPowerShellOptions {
@@ -76,18 +77,25 @@ export async function runElevatedPowerShellScript(
   const escapedScriptPath = escapePowerShellSingleQuoted(scriptPath)
   const psScript = options.buildScript(escapedOutPath)
 
-  await fs.writeFile(scriptPath, psScript, 'utf8')
+  await fs.writeFile(scriptPath, psScript, { encoding: 'utf8', mode: 0o600 })
 
   try {
     const launcherScript = [
       "$ErrorActionPreference = 'Stop'",
-      `Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', '${escapedScriptPath}') -Verb RunAs -Wait`,
+      `Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', '${escapedScriptPath}') -Verb RunAs -Wait`,
     ].join('\n')
     const encodedLauncher = Buffer.from(launcherScript, 'utf16le').toString('base64')
 
     await execFileAsync(
       'powershell.exe',
-      ['-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', encodedLauncher],
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-WindowStyle',
+        'Hidden',
+        '-EncodedCommand',
+        encodedLauncher,
+      ],
       {
         encoding: 'utf8',
         timeout: timeoutMs,
@@ -95,7 +103,22 @@ export async function runElevatedPowerShellScript(
       },
     )
 
-    const output = await fs.readFile(outPath, 'utf8')
+    let output: string
+    try {
+      output = await fs.readFile(outPath, 'utf8')
+    } catch (readError: unknown) {
+      if (
+        readError &&
+        typeof readError === 'object' &&
+        'code' in readError &&
+        readError.code === 'ENOENT'
+      ) {
+        throw new Error(
+          'Elevated PowerShell process did not produce output (elevation may have been canceled or failed)',
+        )
+      }
+      throw readError
+    }
     return output.replace(/^\uFEFF/, '').trim()
   } finally {
     await safeUnlink(outPath)

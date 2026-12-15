@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { createAsyncCache } from './async-cache.ts'
 import {
   createApiMiddlewarePlugin,
+  ensureHttpMethod,
   getErrorMessage,
   parseRequestUrl,
   sendJson,
@@ -11,6 +12,7 @@ import {
 import { runElevatedPowerShellScript, runPowerShellEncoded } from './powershell.ts'
 
 const VALID_VARS = ['all', 'PK', 'KEK', 'db', 'dbx'] as const
+const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
 type SecureBootVarParam = (typeof VALID_VARS)[number]
 type SingleSecureBootVar = Exclude<SecureBootVarParam, 'all'>
 type SecureBootResult = Record<string, string> | string
@@ -41,9 +43,10 @@ try {
             $results[$v] = [Convert]::ToBase64String($bytes)
         }
     }
-    $results | ConvertTo-Json -Compress | Out-File -FilePath '${escapedOutPath}' -Encoding utf8
+    $json = $results | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $json, [System.Text.Encoding]::UTF8)
 } catch {
-    $_.Exception.Message | Out-File -FilePath '${escapedOutPath}' -Encoding utf8
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $_.Exception.Message, [System.Text.Encoding]::UTF8)
 }
 `,
   })
@@ -79,7 +82,14 @@ $results | ConvertTo-Json -Compress
 exit 0
 `
   const stdout = await runPowerShellEncoded(psScript)
-  const parsed: unknown = stdout ? JSON.parse(stdout) : {}
+  let parsed: unknown = {}
+  if (stdout) {
+    try {
+      parsed = JSON.parse(stdout)
+    } catch {
+      throw new Error(`Unexpected PowerShell output: ${stdout.substring(0, 200)}`)
+    }
+  }
   if (!isPlainStringMap(parsed) || Object.keys(parsed).length === 0) {
     throw new Error('Access was denied')
   }
@@ -87,24 +97,29 @@ exit 0
 }
 
 async function fetchSingleVarElevated(varName: SingleSecureBootVar): Promise<string> {
-  const base64Str = await runElevatedPowerShellScript({
+  const rawOutput = await runElevatedPowerShellScript({
     prefix: `secureboot_${varName}`,
     outputExtension: 'txt',
     buildScript: (escapedOutPath) => `
 $ErrorActionPreference = 'Stop'
 try {
     $bytes = (Get-SecureBootUEFI -Name '${varName}').Bytes
-    [Convert]::ToBase64String($bytes) | Out-File -FilePath '${escapedOutPath}' -Encoding ascii
+    $encoded = if ($bytes) { [Convert]::ToBase64String($bytes) } else { '' }
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $encoded, [System.Text.Encoding]::UTF8)
 } catch {
-    $_.Exception.Message | Out-File -FilePath '${escapedOutPath}' -Encoding ascii
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $_.Exception.Message, [System.Text.Encoding]::UTF8)
 }
 `,
   })
 
-  if (base64Str.includes(' ')) {
-    throw new Error(`Elevated process error: ${base64Str}`)
+  const compact = rawOutput.replace(/\s+/g, '')
+  if (!compact) {
+    return ''
   }
-  return base64Str
+  if (compact.length % 4 !== 0 || !BASE64_RE.test(compact)) {
+    throw new Error(`Elevated process error: ${rawOutput}`)
+  }
+  return compact
 }
 
 async function fetchSingleVarStandard(varName: SingleSecureBootVar): Promise<string> {
@@ -117,6 +132,10 @@ export function secureBootApiPlugin(): Plugin {
   const cache = createAsyncCache<SecureBootResult>(300_000)
 
   return createApiMiddlewarePlugin('secure-boot-api', '/api/secureboot', async (req, res) => {
+    if (!ensureHttpMethod(req, res, 'GET')) {
+      return
+    }
+
     const url = parseRequestUrl(req)
     const varName = url.searchParams.get('var')
     const elevate = url.searchParams.get('elevate') === 'true'

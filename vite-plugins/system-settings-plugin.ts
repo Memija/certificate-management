@@ -2,6 +2,8 @@ import type { IndexHtmlTransformContext, Plugin, PreviewServer, ViteDevServer } 
 
 import { createAsyncCache } from './async-cache.ts'
 import {
+  type ApiRequestHandler,
+  ensureHttpMethod,
   getErrorMessage,
   parseRequestUrl,
   registerApiMiddleware,
@@ -182,10 +184,10 @@ export function systemSettingsApiPlugin(): Plugin {
       }
     })
 
-  const handleRequest = async (
-    req: Parameters<Parameters<typeof registerApiMiddleware>[2]>[0],
-    res: Parameters<Parameters<typeof registerApiMiddleware>[2]>[1],
-  ): Promise<void> => {
+  const handleRequest: ApiRequestHandler = async (req, res) => {
+    if (!ensureHttpMethod(req, res, 'GET')) {
+      return
+    }
     try {
       const url = parseRequestUrl(req)
       const refresh = url.searchParams.get('refresh') === 'true'
@@ -204,9 +206,14 @@ export function systemSettingsApiPlugin(): Plugin {
       }
       try {
         const settings = await readSystemSettings()
-        const safeJson = JSON.stringify(settings).replace(/</g, '\\u003c')
+        const safeJson = JSON.stringify(settings)
+          .replace(/</g, '\\u003c')
+          .replace(/>/g, '\\u003e')
+          .replace(/\//g, '\\u002f')
+          .replace(/\u2028/g, '\\u2028')
+          .replace(/\u2029/g, '\\u2029')
         const scriptTag = `<script>window.__SYSTEM_SETTINGS__ = ${safeJson};</script>`
-        return html.replace('</head>', `  ${scriptTag}\n  </head>`)
+        return html.replace('</head>', () => `  ${scriptTag}\n  </head>`)
       } catch {
         return html
       }
