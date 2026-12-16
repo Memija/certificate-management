@@ -132,6 +132,14 @@ export default defineConfig(({ command, mode }) => {
             include: ['scripts/**/*.{test,spec}.{js,mjs}'],
           },
         },
+        {
+          extends: true,
+          test: {
+            name: 'vite-plugins',
+            environment: 'node',
+            include: ['vite-plugins/**/*.{test,spec}.ts'],
+          },
+        },
       ],
       coverage: {
         provider: 'v8',

@@ -12,7 +12,6 @@ import {
 import { runElevatedPowerShellScript, runPowerShellEncoded } from './powershell.ts'
 
 const VALID_VARS = ['all', 'PK', 'KEK', 'db', 'dbx'] as const
-const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
 type SecureBootVarParam = (typeof VALID_VARS)[number]
 type SingleSecureBootVar = Exclude<SecureBootVarParam, 'all'>
 type SecureBootResult = Record<string, string> | string
@@ -99,27 +98,39 @@ exit 0
 async function fetchSingleVarElevated(varName: SingleSecureBootVar): Promise<string> {
   const rawOutput = await runElevatedPowerShellScript({
     prefix: `secureboot_${varName}`,
-    outputExtension: 'txt',
+    outputExtension: 'json',
     buildScript: (escapedOutPath) => `
 $ErrorActionPreference = 'Stop'
 try {
     $bytes = (Get-SecureBootUEFI -Name '${varName}').Bytes
     $encoded = if ($bytes) { [Convert]::ToBase64String($bytes) } else { '' }
-    [System.IO.File]::WriteAllText('${escapedOutPath}', $encoded, [System.Text.Encoding]::UTF8)
+    $payload = [PSCustomObject]@{ ok = $true; data = $encoded } | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $payload, [System.Text.Encoding]::UTF8)
 } catch {
-    [System.IO.File]::WriteAllText('${escapedOutPath}', $_.Exception.Message, [System.Text.Encoding]::UTF8)
+    $payload = [PSCustomObject]@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText('${escapedOutPath}', $payload, [System.Text.Encoding]::UTF8)
 }
 `,
   })
 
-  const compact = rawOutput.replace(/\s+/g, '')
-  if (!compact) {
-    return ''
+  try {
+    const parsed: unknown = JSON.parse(rawOutput)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const record = parsed as { ok?: unknown; data?: unknown; error?: unknown }
+      if (record.ok === true && typeof record.data === 'string') {
+        return record.data.replace(/\s+/g, '')
+      }
+      if (record.ok === false && typeof record.error === 'string') {
+        throw new Error(`Elevated process error: ${record.error}`)
+      }
+    }
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message.startsWith('Elevated process error:')) {
+      throw error
+    }
   }
-  if (compact.length % 4 !== 0 || !BASE64_RE.test(compact)) {
-    throw new Error(`Elevated process error: ${rawOutput}`)
-  }
-  return compact
+
+  throw new Error(`Elevated process error: ${rawOutput}`)
 }
 
 async function fetchSingleVarStandard(varName: SingleSecureBootVar): Promise<string> {
