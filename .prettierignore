@@ -6,7 +6,6 @@ package-lock.json
 dist
 dist-ssr
 test-certs
-test-samples
 
 # Coverage & audit reports
 coverage

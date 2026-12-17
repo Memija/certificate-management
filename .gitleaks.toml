@@ -25,11 +25,11 @@ paths = [
 
   # Synthetic PKI sample and demo fixtures (never real production keys)
   '''^test-certs/''',
-  '''^test-samples/''',
   '''^src/data/key-matcher-samples\.ts$''',
   '''^src/utils/web-fallbacks/cert-synth\.ts$''',
 
-  # Historical git-history paths refactored to src/data/key-matcher-samples.ts and src/utils/web-fallbacks/cert-synth.ts
+  # Historical git-history paths refactored or consolidated into test-certs/, src/data/, and src/utils/web-fallbacks/
+  '''^test-samples/''',
   '''^src/utils/keyMatcherSamples\.ts$''',
   '''^src/utils/webFallbacks\.ts$''',
 

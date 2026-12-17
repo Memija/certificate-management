@@ -61,7 +61,6 @@ const ALLOWLIST_FILES = [
 
 const ALLOWLIST_PATH_PATTERNS = [
   /^test-certs\//,
-  /^test-samples\//,
   /^src\/data\/.*-samples\.ts$/,
   /^src\/utils\/web-fallbacks\//,
   /^src\/.*\.test\.tsx?$/,

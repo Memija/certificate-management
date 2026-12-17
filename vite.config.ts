@@ -24,7 +24,6 @@ const WATCH_IGNORED = [
   '**/codeql-db/**',
   '**/.firebase/**',
   '**/test-certs/**',
-  '**/test-samples/**',
 ]
 
 const LAZY_LOCALE_REGEX =

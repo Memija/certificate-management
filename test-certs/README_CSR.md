@@ -7,6 +7,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ## Available Test Files
 
 ### 1. `test.csr` / `test-standard-rsa2048.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 2048-bit
 - **Signature Algorithm:** `sha256WithRSAEncryption` (OID: `1.2.840.113549.1.1.11`)
@@ -20,6 +21,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 2. `test-rsa4096.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 4096-bit (High Security)
 - **Signature Algorithm:** `sha384WithRSAEncryption` (OID: `1.2.840.113549.1.1.12`)
@@ -33,6 +35,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 3. `test-rsa1024-legacy.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 1024-bit (Legacy)
 - **Signature Algorithm:** `sha1WithRSAEncryption` (OID: `1.2.840.113549.1.1.5`)
@@ -43,6 +46,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 4. `test-san-multidomain.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 2048-bit
 - **Subject:** `CN=*.cloudservices.org, O=Global Cloud Network, C=NL`
@@ -55,6 +59,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 5. `test-der.csr` / `test-csr.der`
+
 - **Format:** Raw Binary DER (ASN.1 binary format, not PEM)
 - **Key:** RSA 2048-bit
 - **Subject:** `CN=binary-der-service.local, O=Binary Protocol Systems, C=CH`
@@ -63,6 +68,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 6. `test-new-header.csr` / `test-new-header.req`
+
 - **Format:** PEM with `-----BEGIN NEW CERTIFICATE REQUEST-----` (Windows / IIS / legacy certreq format)
 - **Key:** RSA 2048-bit
 - **Subject:** `CN=iis-server01.corp.internal, O=Enterprise Directory Services, OU=Domain Controllers, C=US`
@@ -72,6 +78,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 7. `test-invalid-signature.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 2048-bit (Key Pair A)
 - **Signature:** Computed with Key Pair B (mismatched private key)
@@ -81,6 +88,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 8. `test-minimal.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 2048-bit
 - **Subject:** `CN=minimal-device.local` (only 1 attribute)
@@ -90,6 +98,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 9. `test-code-signing.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 2048-bit
 - **Subject:** `CN=Acme Software Release Signing, O=Acme Corporation, OU=Release Engineering, C=US`
@@ -99,6 +108,7 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 10. `test-client-auth.csr`
+
 - **Format:** PEM (`.csr`)
 - **Key:** RSA 2048-bit
 - **Subject:** `CN=jane.doe@securecorp.com, O=SecureCorp, OU=Identity Management, C=US, serialNumber=EMP-84920`
@@ -108,15 +118,22 @@ This directory contains a suite of test Certificate Signing Requests (CSR / PKCS
 ---
 
 ### 11. `test-corrupt.csr`
+
 - **Format:** Corrupted PEM / truncated Base64 data
 - **Expected UI Result:** Red **ErrorCard** in the UI with error message `Failed to parse PEM CSR: Invalid PEM formatted message.` and a dismiss button.
 
 ---
 
-## Automated Verification
+## Automated Verification & Regeneration
 
-You can run the automated verification script from the repository root:
+Run the automated CSR parser test suite from the repository root:
 
 ```bash
-node --experimental-strip-types test-csr-parser.mjs
+npx vitest run src/utils/csr-parser.test.ts
+```
+
+Regenerate the CSR fixtures with:
+
+```bash
+node scripts/generate-csr-test-files.mjs
 ```

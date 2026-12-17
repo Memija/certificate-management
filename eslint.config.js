@@ -22,7 +22,6 @@ export default defineConfig([
     'sarif-results',
     'codeql-db',
     'test-certs',
-    'test-samples',
   ]),
   {
     name: 'project/base',
