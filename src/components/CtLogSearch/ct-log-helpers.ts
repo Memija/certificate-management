@@ -1,5 +1,7 @@
 import type { CtEntry, CtLogProvider } from '@/types'
-import { WebApiUnavailableError } from '@/utils/api-client'
+import { isWebFallbackError } from '@/utils/api-client'
+
+export { isWebFallbackError }
 
 export const CT_PAGE_SIZE = 60
 
@@ -8,16 +10,6 @@ export type CtFilterStatus = 'all' | 'valid' | 'expired'
 export interface CtProviderInfo {
   provider: CtLogProvider
   rateLimited: boolean
-}
-
-export function isWebFallbackError(err: unknown): boolean {
-  if (err instanceof WebApiUnavailableError) {
-    return true
-  }
-  if (typeof err === 'object' && err !== null && 'isWebFallback' in err) {
-    return (err as { isWebFallback?: unknown }).isWebFallback === true
-  }
-  return false
 }
 
 export function deduplicateAndSortCtEntries(
@@ -58,7 +50,10 @@ export function deduplicateAndSortCtEntries(
   return uniqueWithTs.map((item) => item.entry)
 }
 
-export function formatCtIssuer(issuer: string): string {
+export function formatCtIssuer(issuer: string | null | undefined): string {
+  if (!issuer) {
+    return ''
+  }
   const cnMatch = issuer.match(/CN=([^,]+)/)
   const oMatch = issuer.match(/O=([^,]+)/)
   if (oMatch?.[1] && cnMatch?.[1]) {

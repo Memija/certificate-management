@@ -1,5 +1,5 @@
 import type React from 'react'
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Eye, EyeOff, Lock, RefreshCw, X } from 'lucide-react'
 
@@ -29,6 +29,7 @@ export const ChainPfxUnlockModal = memo(function ChainPfxUnlockModal({
 }: ChainPfxUnlockModalProps) {
   const { t } = useTranslation()
   const [showPassword, setShowPassword] = useState(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -58,6 +59,7 @@ export const ChainPfxUnlockModal = memo(function ChainPfxUnlockModal({
       }}
     >
       <div
+        ref={dialogRef}
         className={`${styles.dialog} ${styles.dialogCompact}`}
         role="dialog"
         aria-modal="true"
@@ -94,7 +96,11 @@ export const ChainPfxUnlockModal = memo(function ChainPfxUnlockModal({
           })}
         </p>
 
-        {state.error && <div className={styles.pfxError}>{state.error}</div>}
+        {state.error && (
+          <div className={styles.pfxError} role="alert">
+            {state.error}
+          </div>
+        )}
 
         <form onSubmit={onSubmit}>
           <div className={styles.passwordFieldWrap}>
@@ -113,7 +119,11 @@ export const ChainPfxUnlockModal = memo(function ChainPfxUnlockModal({
               )}
               value={state.passwordInput}
               onChange={(e) => onChangePassword(e.target.value)}
-              onBlur={() => {
+              onBlur={(e) => {
+                const nextFocus = e.relatedTarget as Node | null
+                if (nextFocus && dialogRef.current?.contains(nextFocus)) {
+                  return
+                }
                 if (!state.passwordInput.trim()) {
                   onRequirePasswordError()
                 }

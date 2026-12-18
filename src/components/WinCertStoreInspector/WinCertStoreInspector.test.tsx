@@ -187,9 +187,9 @@ describe('WinCertStoreInspector', () => {
     fireEvent.change(sortSelect, { target: { value: 'expiry' } })
     fireEvent.change(sortSelect, { target: { value: 'name' } })
 
-    const ascButtons = screen.getAllByRole('button', { name: 'ASC' })
+    const ascButtons = screen.getAllByRole('button', { name: 'Ascending' })
     fireEvent.click(ascButtons[0]!)
-    expect(screen.getAllByRole('button', { name: 'DESC' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Descending' }).length).toBeGreaterThan(0)
 
     // Open mobile sort bottom sheet dialog, interact with options, and close with Escape
     const sortSheetTrigger = container.querySelector('button[aria-haspopup="dialog"]')
@@ -200,7 +200,7 @@ describe('WinCertStoreInspector', () => {
     expect(dialog).toBeInTheDocument()
 
     // Flip direction inside modal header and close with Escape
-    fireEvent.click(within(dialog).getByRole('button', { name: 'DESC' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Descending' }))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 

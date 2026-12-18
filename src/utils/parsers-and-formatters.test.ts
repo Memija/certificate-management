@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ALL_APP_MODES, getCategoryForMode, isValidAppMode } from '@/config'
 import {
@@ -15,6 +15,7 @@ import { ALL_LEARNING_TERMS } from '@/types'
 import { isCrlPem, isDerCrl, parseCrlFile, parseCrlText, SAMPLE_CRL_PEM } from './crl-parser'
 import { parseEfiSignatureLists } from './efi-parser'
 import { formatExpiry, formatExpiryTooltip, getExpiryBreakdown } from './expiry-formatter'
+import { JKS_MAGIC, parseJks } from './jks-parser'
 import {
   formatExtensionValue,
   formatKeyUsageValue,
@@ -217,5 +218,105 @@ describe('core cryptographic parsers, formatters, search, and fallbacks', () => 
 
     const kp = await generateRsaKeyPairAsync(2048)
     expect(kp.privateKey.n.bitLength()).toBe(2048)
+  })
+
+  it('guards malformed EFI/JKS binary bounds, handles OCSP/CT client fallbacks, and falls back to forge RSA keygen', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    // Malformed EFI header where signatureListSize < 28 or header exceeds list size
+    const badEfi = new ArrayBuffer(32)
+    const efiView = new DataView(badEfi)
+    efiView.setUint32(16, 16, true) // < 28 header size
+    expect(parseEfiSignatureLists(badEfi)).toEqual([])
+
+    efiView.setUint32(16, 32, true)
+    efiView.setUint32(20, 100, true) // 28 + 100 > 32
+    expect(parseEfiSignatureLists(badEfi)).toEqual([])
+
+    // Truncated JKS buffer with oversized alias length halts cleanly without throwing
+    const truncatedJks = new Uint8Array(20)
+    const jksView = new DataView(truncatedJks.buffer)
+    jksView.setUint32(0, JKS_MAGIC, false)
+    jksView.setUint32(4, 2, false) // version
+    jksView.setUint32(8, 1, false) // entry count
+    jksView.setUint32(12, 2, false) // trusted cert tag
+    jksView.setUint16(16, 500, false) // aliasLen > remaining bytes
+    const jksRes = parseJks(truncatedJks)
+    expect(jksRes.entries).toEqual([])
+    expect(jksRes.warnings.length).toBeGreaterThan(0)
+
+    // verifyOcspClientSide non-preset good / revoked / unknown paths
+    const goodRes = verifyOcspClientSide(
+      'custom-pem',
+      {
+        subject: 'CN=app.example.com',
+        issuer: 'CN=Example CA',
+        serialNumber: '1234',
+        notBefore: new Date('2025-01-01T00:00:00Z'),
+        notAfter: new Date('2030-01-01T00:00:00Z'),
+        isExpired: false,
+        ocspUrl: 'http://ocsp.example.com',
+        crlUrl: 'http://crl.example.com/ca.crl',
+      },
+      null,
+    )
+    expect(goodRes.status).toBe('good')
+    expect(goodRes.ocspVerified).toBe(true)
+    expect(goodRes.crlVerified).toBe(true)
+
+    const revokedRes = verifyOcspClientSide(
+      'custom-pem',
+      {
+        subject: 'CN=revoked.example.com',
+        issuer: 'CN=Example CA',
+        serialNumber: '9999',
+        notBefore: new Date('2025-01-01T00:00:00Z'),
+        notAfter: new Date('2030-01-01T00:00:00Z'),
+        isExpired: false,
+        ocspUrl: null,
+        crlUrl: 'http://crl.example.com/ca.crl',
+      },
+      null,
+    )
+    expect(revokedRes.status).toBe('revoked')
+    expect(revokedRes.crlVerified).toBe(true)
+
+    const unknownRes = verifyOcspClientSide('custom-pem', null, null)
+    expect(unknownRes.status).toBe('unknown')
+
+    // searchCtLogsClientSide CertSpotter JSON success and synthesized fallback on fetch failure
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify([
+          {
+            id: '42',
+            issuer: { name: 'CN=Test CA' },
+            dns_names: ['api.custom-test.invalid'],
+            not_before: '2026-01-01T00:00:00Z',
+            not_after: '2027-01-01T00:00:00Z',
+            cert_sha256: 'deadbeef',
+          },
+        ]),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+    const liveCt = await searchCtLogsClientSide('custom-test.invalid')
+    expect(liveCt.provider).toBe('certspotter')
+    expect(liveCt.data[0]?.common_name).toBe('api.custom-test.invalid')
+
+    fetchSpy.mockRejectedValueOnce(new Error('network error'))
+    const synthCt = await searchCtLogsClientSide('custom-offline.invalid')
+    expect(synthCt.provider).toBe('sample')
+    expect(synthCt.data).toHaveLength(3)
+
+    // generateRsaKeyPairAsync falls back cleanly to node-forge when WebCrypto throws
+    vi.spyOn(globalThis.crypto.subtle, 'generateKey').mockRejectedValueOnce(
+      new Error('subtle unavailable'),
+    )
+    const fallbackKp = await generateRsaKeyPairAsync(1024)
+    expect(fallbackKp.privateKey.n.bitLength()).toBe(1024)
+
+    warnSpy.mockRestore()
+    vi.restoreAllMocks()
   })
 })

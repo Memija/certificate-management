@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useId } from 'react'
+import React, { memo, useCallback, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, BookOpen, ExternalLink, X } from 'lucide-react'
 
@@ -21,7 +21,6 @@ export interface EducationTopicModalProps {
   topicId: TermId | null
   onClose: () => void
   onNavigate?: (mode: AppMode) => void
-  onSelectTopic?: (id: TermId) => void
 }
 
 function renderSegments(segments: readonly TextSegment[], keyPrefix: string): React.ReactNode {
@@ -83,11 +82,15 @@ export const EducationTopicModal = memo(function EducationTopicModal({
   const storeSetMode = useAppStore((state) => state.setMode)
   const navigate = onNavigate ?? storeSetMode
   const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!topicId) {
       return
     }
+
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    dialogRef.current?.focus()
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -102,6 +105,7 @@ export const EducationTopicModal = memo(function EducationTopicModal({
     return () => {
       document.body.style.overflow = originalOverflow
       window.removeEventListener('keydown', handleKeyDown)
+      previouslyFocused?.focus?.()
     }
   }, [topicId, onClose])
 
@@ -152,6 +156,8 @@ export const EducationTopicModal = memo(function EducationTopicModal({
   return (
     <div className={styles.backdrop} role="presentation" onClick={handleBackdropClick}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={styles.dialog}
         data-category={topic.category}
         role="dialog"

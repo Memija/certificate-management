@@ -93,7 +93,9 @@
       "emptyTitle": "Variable is Empty",
       "emptyDesc": "No valid signatures or certificates found in {{varName}}.",
       "criticalWarning": "Critical Warning",
-      "warning": "Warning"
+      "warning": "Warning",
+      "parseUnrecognized": "Could not parse {{varName}} as an EFI Signature List or X.509 certificate.",
+      "parseFailed": "Error parsing {{varName}}: {{detail}}"
     },
     "certDetails": {
       "signatureList": "Signature List #{{index}}",
@@ -514,7 +516,10 @@
       "sampleAlreadyLoaded": "This sample chain is already loaded",
       "pathLenConstraint": "Path Length Constraint",
       "sampleExpired": "Expired Certificate",
-      "sampleBadSig": "Invalid Signature"
+      "sampleBadSig": "Invalid Signature",
+      "signatureMismatchTitle": "Invalid Cryptographic Signature Detected in Chain",
+      "signatureMismatchDesc": "One or more certificates failed cryptographic signature verification against their issuer.",
+      "viewMode": "View Mode"
     },
     "crl": {
       "eyebrow": "Revocation Status & RFC 5280",
@@ -723,7 +728,9 @@
       "launchCrlInspector": "Open CRL Inspector",
       "unsupportedFileType": "Unsupported file type. Please upload a certificate file (.pem, .cer, .crt, .der).",
       "jsonNotCert": "The provided file or content is JSON, not an X.509 certificate.",
-      "missingPemHeaders": "Please provide a certificate in PEM format starting with -----BEGIN CERTIFICATE-----."
+      "missingPemHeaders": "Please provide a certificate in PEM format starting with -----BEGIN CERTIFICATE-----.",
+      "diagnosticPageTitle": "Windows certutil -verify -urlfetch Diagnostic Output",
+      "diagnosticLinesCount": "Revocation Check • {{count}} lines"
     },
     "ctLog": {
       "eyebrow": "Public Audit & RFC 6962",
@@ -1002,7 +1009,8 @@
           "badge": "RSA 4096",
           "desc": "Matching 4096-bit Certificate and Private Key (vault.internal.sec)"
         }
-      }
+      },
+      "bitMismatch": "{{certBits}} bits (Cert) vs {{keyBits}} bits (Key)"
     },
     "keyGenerator": {
       "title": "Key Pair & CSR / Self-Signed Generator",

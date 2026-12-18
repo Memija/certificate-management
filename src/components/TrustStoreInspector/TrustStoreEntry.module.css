@@ -99,6 +99,7 @@
 }
 
 .certItemMeta {
+  display: block;
   font-size: 0.75rem;
   color: var(--text-muted);
   padding-left: 1.35rem;

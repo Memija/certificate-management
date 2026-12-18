@@ -1,6 +1,7 @@
 import forge from 'node-forge'
 
-import type { OcspParsedCertInput, OcspSamplePreset, SimpleTranslateFn, TranslateFn } from '@/types'
+import type { OcspParsedCertInput, OcspSamplePreset, TranslateFn } from '@/types'
+import { invokeTranslate } from '@/utils/i18n-helpers'
 import { uint8ToBinaryString } from '@/utils/x509-parser'
 
 import {
@@ -32,7 +33,7 @@ const PRESET_SERIALS: Record<string, string> = {
 }
 
 function tr(t: TranslateFn, key: string, fallback: string): string {
-  return (t as SimpleTranslateFn)(key, fallback)
+  return invokeTranslate(t, key, fallback)
 }
 
 export function getLocalizedPresetMeta(
@@ -86,22 +87,21 @@ export function parseOcspCertInput(
   ) {
     return null
   }
-  if (activePreset && activePreset.certificatePem.trim() === trimmed) {
-    return {
-      subject: activePreset.subject,
-      issuer: activePreset.issuer,
-      serialNumber: PRESET_SERIALS[activePreset.id] || '01a4b5c6d7e8f9',
-      notBefore: new Date('2024-01-01'),
-      notAfter: new Date('2026-12-31'),
-      isExpired: false,
-      isValidPeriod: true,
-      ocspUrl: activePreset.ocspUrl,
-      crlUrl: activePreset.crlUrl,
-    }
-  }
-
   const cert = parseForgeCertWithEccSupport(trimmed)
   if (!cert) {
+    if (activePreset && activePreset.certificatePem.trim() === trimmed) {
+      return {
+        subject: activePreset.subject,
+        issuer: activePreset.issuer,
+        serialNumber: PRESET_SERIALS[activePreset.id] || '01a4b5c6d7e8f9',
+        notBefore: new Date('2024-01-01'),
+        notAfter: new Date('2026-12-31'),
+        isExpired: false,
+        isValidPeriod: true,
+        ocspUrl: activePreset.ocspUrl,
+        crlUrl: activePreset.crlUrl,
+      }
+    }
     return null
   }
 

@@ -11,7 +11,10 @@ import {
   UserX,
 } from 'lucide-react'
 
-import type { AppMode, SimpleTranslateFn, TranslateFn } from '@/types'
+import type { AppMode, TranslateFn } from '@/types'
+import { base64ToUint8Array, downloadTextFile, triggerBlobDownload } from '@/utils/file-download'
+import { invokeTranslate } from '@/utils/i18n-helpers'
+import { extractDnDisplayName } from '@/utils/x509-parser'
 
 export type ReasonTone = 'danger' | 'info' | 'warning' | 'purple' | 'success' | 'neutral'
 
@@ -107,9 +110,9 @@ export function getReasonKey(reason: string): string {
 
 const crlDateFormatCache = new Map<string, Intl.DateTimeFormat>()
 
-export function formatCrlDate(dateStr: string | null, locale?: string): string {
+export function formatCrlDate(dateStr: string | null, locale?: string, emptyLabel = 'N/A'): string {
   if (!dateStr) {
-    return 'N/A'
+    return emptyLabel
   }
   const parsedDate = new Date(dateStr)
   if (Number.isNaN(parsedDate.getTime())) {
@@ -129,10 +132,7 @@ export function formatCrlDate(dateStr: string | null, locale?: string): string {
 }
 
 export function getIssuerCN(issuer: string): string {
-  if (!issuer) {
-    return ''
-  }
-  return issuer.match(/CN=([^,]+)/)?.[1]?.trim() || issuer.match(/O=([^,]+)/)?.[1]?.trim() || issuer
+  return extractDnDisplayName(issuer, '')
 }
 
 export function buildCrlErrorInfo(fileName: string, err: unknown): CrlErrorInfo {
@@ -164,19 +164,6 @@ export function buildCrlErrorInfo(fileName: string, err: unknown): CrlErrorInfo 
   }
 
   return { fileName, code, subject, action }
-}
-
-function invokeTranslate(
-  t: TranslateFn,
-  key: string,
-  defaultValue: string,
-  options?: Record<string, unknown>,
-): string {
-  const fn = t as SimpleTranslateFn
-  if (options) {
-    return fn(key, defaultValue, options)
-  }
-  return fn(key, defaultValue)
 }
 
 export function formatLocalizedCrlError(errorInfo: CrlErrorInfo, t: TranslateFn): string {
@@ -242,32 +229,10 @@ export function formatLocalizedCrlError(errorInfo: CrlErrorInfo, t: TranslateFn)
 }
 
 export function downloadCrlPem(pem: string): void {
-  const blob = new Blob([pem], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'revocation_list.pem'
-    link.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  downloadTextFile(pem, 'revocation_list.pem', 'text/plain')
 }
 
 export function downloadCrlDer(derBase64: string): void {
-  const binary = atob(derBase64)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i)
-  }
-  const blob = new Blob([bytes], { type: 'application/pkix-crl' })
-  const url = URL.createObjectURL(blob)
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'revocation_list.crl'
-    link.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  const bytes = base64ToUint8Array(derBase64)
+  triggerBlobDownload(new Blob([bytes], { type: 'application/pkix-crl' }), 'revocation_list.crl')
 }

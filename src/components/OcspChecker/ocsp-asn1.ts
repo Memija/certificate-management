@@ -113,7 +113,7 @@ export function extractAiaOcspUrl(extValue: unknown): string | null {
     }
     return found
   } catch {
-    return (extValue.match(HTTP_URL_RE) || []).find((u) => u.includes('ocsp')) ?? null
+    return (extValue.match(HTTP_URL_RE) || []).find((u) => u.toLowerCase().includes('ocsp')) ?? null
   }
 }
 
@@ -122,9 +122,9 @@ function findFirstCrlUri(node: forge.asn1.Asn1): string | null {
     node.tagClass === forge.asn1.Class.CONTEXT_SPECIFIC &&
     node.type === 6 &&
     typeof node.value === 'string' &&
-    node.value.includes('crl')
+    /^(?:https?|ldap):\/\//i.test(node.value.trim())
   ) {
-    return node.value
+    return node.value.trim()
   }
   if (Array.isArray(node.value)) {
     for (const child of node.value) {
@@ -144,6 +144,7 @@ export function extractCdpCrlUrl(extValue: unknown): string | null {
   try {
     return findFirstCrlUri(forge.asn1.fromDer(extValue))
   } catch {
-    return (extValue.match(HTTP_URL_RE) || []).find((u) => u.includes('crl')) ?? null
+    const urls = extValue.match(HTTP_URL_RE) || []
+    return urls.find((u) => u.toLowerCase().includes('crl')) ?? urls[0] ?? null
   }
 }

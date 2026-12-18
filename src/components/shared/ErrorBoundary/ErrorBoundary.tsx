@@ -8,6 +8,7 @@ import styles from './ErrorBoundary.module.css'
 export interface ErrorBoundaryProps {
   children: React.ReactNode
   fallbackTitle?: string
+  headingLevel?: 'h1' | 'h2'
   onReset?: () => void
   resetKey?: string | number
 }
@@ -20,22 +21,29 @@ interface ErrorBoundaryState {
 interface ErrorFallbackCardProps {
   error: Error | null
   fallbackTitle?: string
+  headingLevel: 'h1' | 'h2'
   onRetry: () => void
 }
 
-function ErrorFallbackCard({ error, fallbackTitle, onRetry }: ErrorFallbackCardProps) {
+function ErrorFallbackCard({
+  error,
+  fallbackTitle,
+  headingLevel,
+  onRetry,
+}: ErrorFallbackCardProps) {
   const { t } = useTranslation()
   const title = fallbackTitle ?? t('common.error', 'Something went wrong')
   const description =
     error?.message ||
     t('app.errorBoundary.description', 'An unexpected error occurred while rendering this module.')
+  const HeadingTag = headingLevel
 
   return (
     <div className={styles.fallbackCard} role="alert">
       <div className={styles.iconWrap} aria-hidden="true">
         <AlertTriangle size={26} />
       </div>
-      <h2 className={styles.title}>{title}</h2>
+      <HeadingTag className={styles.title}>{title}</HeadingTag>
       <p className={styles.message}>{description}</p>
       <div className={styles.actions}>
         <button type="button" className="btn btn-primary" onClick={onRetry}>
@@ -78,6 +86,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <ErrorFallbackCard
           error={this.state.error}
           fallbackTitle={this.props.fallbackTitle}
+          headingLevel={this.props.headingLevel ?? 'h2'}
           onRetry={this.handleReset}
         />
       )

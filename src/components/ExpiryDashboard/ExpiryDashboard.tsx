@@ -271,7 +271,13 @@ export function ExpiryDashboard() {
         </div>
 
         {loading ? (
-          <div className={`animate-fade-in ${styles.skeletonList}`} aria-busy="true">
+          <div
+            className={`animate-fade-in ${styles.skeletonList}`}
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            aria-label={t('app.dashboard.scanning', 'Scanning certificate stores...')}
+          >
             <div className={`${styles.skeletonRow} ${styles.skeletonHeaderRow}`} />
             <div className={styles.skeletonRow} />
             <div className={styles.skeletonRow} />

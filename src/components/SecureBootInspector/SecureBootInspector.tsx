@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { AlertTriangle, RefreshCw, Shield, ShieldCheck } from 'lucide-react'
 
 import { CertificateDetails, ModuleHeader } from '@/components/shared'
-import type { AppMode, EfiSignatureList, ParsedCertificate, SecureBootVarName } from '@/types'
+import type { EfiSignatureList, ParsedCertificate, SecureBootVarName } from '@/types'
 import { fetchLocalApiJson } from '@/utils/api-client'
 
 import { BootHealthWarnings } from './BootHealthWarnings'
@@ -18,17 +18,16 @@ import { SignatureListCard } from './SignatureListCard'
 
 import styles from './SecureBootInspector.module.css'
 
-export interface SecureBootInspectorProps {
-  onNavigate?: (mode: AppMode) => void
-}
-
-export function SecureBootInspector(_props?: SecureBootInspectorProps) {
+export function SecureBootInspector() {
   const { t } = useTranslation()
 
   const [activeVar, setActiveVar] = useState<SecureBootVarName>('db')
   const [variablesCache, setVariablesCache] = useState<Record<string, string>>({})
   const parsedVarsCacheRef = useRef<Record<string, ParsedVarEntry>>({})
   const activeVarRef = useRef<SecureBootVarName>('db')
+  const requestIdRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const isMountedRef = useRef(true)
   const hasLoadedRef = useRef(false)
 
   const [signatureLists, setSignatureLists] = useState<EfiSignatureList[]>([])
@@ -38,6 +37,14 @@ export function SecureBootInspector(_props?: SecureBootInspectorProps) {
   const [loading, setLoading] = useState<boolean>(true)
   const [needsElevation, setNeedsElevation] = useState<boolean>(false)
   const [elevating, setElevating] = useState<boolean>(false)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   const applyParsedVariable = useCallback(
     async (varName: SecureBootVarName, base64Data: string | undefined) => {
@@ -59,17 +66,25 @@ export function SecureBootInspector(_props?: SecureBootInspectorProps) {
         return
       }
 
-      const parsed = await parseSecureBootVariablePayload(varName, base64Data)
+      const parsed = await parseSecureBootVariablePayload(varName, base64Data, t)
       parsedVarsCacheRef.current[varName] = parsed
+      if (!isMountedRef.current || activeVarRef.current !== varName) {
+        return
+      }
       setSignatureLists(parsed.signatureLists)
       setRawCert(parsed.rawCert)
       setError(parsed.error)
     },
-    [],
+    [t],
   )
 
   const loadAllVariables = useCallback(
     async (elevate: boolean, refresh = false) => {
+      const requestId = ++requestIdRef.current
+      abortControllerRef.current?.abort()
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+
       setError('')
       if (elevate) {
         setElevating(true)
@@ -83,7 +98,12 @@ export function SecureBootInspector(_props?: SecureBootInspectorProps) {
 
       try {
         const url = `/api/secureboot?var=all${elevate ? '&elevate=true' : ''}${refresh ? '&refresh=true' : ''}`
-        const json = await fetchLocalApiJson<{ data: Record<string, string> }>(url)
+        const json = await fetchLocalApiJson<{ data: Record<string, string> }>(url, {
+          signal: controller.signal,
+        })
+        if (!isMountedRef.current || requestId !== requestIdRef.current) {
+          return
+        }
         const data = json.data ?? {}
 
         parsedVarsCacheRef.current = {}
@@ -93,9 +113,15 @@ export function SecureBootInspector(_props?: SecureBootInspectorProps) {
         const targetVar = activeVarRef.current
         await applyParsedVariable(targetVar, data[targetVar])
       } catch (err: unknown) {
+        if (!isMountedRef.current || requestId !== requestIdRef.current) {
+          return
+        }
         if (isWebFallbackError(err)) {
           const { getWebFallbackSecureBootVars } =
             await import('@/utils/web-fallbacks/secure-boot-fallback')
+          if (!isMountedRef.current || requestId !== requestIdRef.current) {
+            return
+          }
           const fallbackVars = getWebFallbackSecureBootVars()
           parsedVarsCacheRef.current = {}
           setVariablesCache(fallbackVars)
@@ -115,8 +141,10 @@ export function SecureBootInspector(_props?: SecureBootInspectorProps) {
           }
         }
       } finally {
-        setLoading(false)
-        setElevating(false)
+        if (isMountedRef.current && requestId === requestIdRef.current) {
+          setLoading(false)
+          setElevating(false)
+        }
       }
     },
     [applyParsedVariable, t],

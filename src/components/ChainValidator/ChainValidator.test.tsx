@@ -147,6 +147,68 @@ describe('chain-validator-logic pure helpers', () => {
     const mismatchSummary = computeChainSummary(mismatchPool, mismatchGraph)
     expect(mismatchSummary.hasSignatureMismatch).toBe(true)
     expect(mismatchSummary.isComplete).toBe(false)
+
+    // Tampered self-signed root CA must NEVER be marked cryptographically valid
+    const forgeRoot = forge.pki.certificateFromPem(sample[0]!.pem)
+    const lastSigIdx = forgeRoot.signature.length - 1
+    forgeRoot.signature =
+      forgeRoot.signature.slice(0, lastSigIdx) +
+      String.fromCharCode((forgeRoot.signature.charCodeAt(lastSigIdx) ^ 0xff) & 0xff)
+    const tamperedRoot: ParsedCertificate = {
+      ...sample[0]!,
+      pem: forge.pki.certificateToPem(forgeRoot),
+      isRoot: true,
+    }
+    const tamperedRootGraph = buildChains([tamperedRoot])
+    expect(tamperedRootGraph.rootNodes).toHaveLength(1)
+    expect(tamperedRootGraph.rootNodes[0]!.signatureVerified).toBe(false)
+    const tamperedRootSummary = computeChainSummary([tamperedRoot], tamperedRootGraph)
+    expect(tamperedRootSummary.hasSignatureMismatch).toBe(true)
+    expect(tamperedRootSummary.isComplete).toBe(false)
+
+    // Cross-signed cycle (A issued by B and B issued by A) must neither vanish nor report complete
+    const keysA = forge.pki.rsa.generateKeyPair(1024)
+    const keysB = forge.pki.rsa.generateKeyPair(1024)
+    const certA = forge.pki.createCertificate()
+    certA.publicKey = keysA.publicKey
+    certA.serialNumber = '0a'
+    certA.validity.notBefore = new Date('2025-01-01T00:00:00Z')
+    certA.validity.notAfter = new Date('2030-01-01T00:00:00Z')
+    certA.setSubject([{ name: 'commonName', value: 'Cross-Signed CA A' }])
+    certA.setIssuer([{ name: 'commonName', value: 'Cross-Signed CA B' }])
+    certA.sign(keysB.privateKey, forge.md.sha256.create())
+
+    const certB = forge.pki.createCertificate()
+    certB.publicKey = keysB.publicKey
+    certB.serialNumber = '0b'
+    certB.validity.notBefore = new Date('2025-01-01T00:00:00Z')
+    certB.validity.notAfter = new Date('2030-01-01T00:00:00Z')
+    certB.setSubject([{ name: 'commonName', value: 'Cross-Signed CA B' }])
+    certB.setIssuer([{ name: 'commonName', value: 'Cross-Signed CA A' }])
+    certB.sign(keysA.privateKey, forge.md.sha256.create())
+
+    const cyclePool: ParsedCertificate[] = [
+      {
+        ...sample[1]!,
+        subject: 'CN=Cross-Signed CA A',
+        issuer: 'CN=Cross-Signed CA B',
+        fingerprintSha256: 'AA',
+        pem: forge.pki.certificateToPem(certA),
+        isRoot: false,
+      },
+      {
+        ...sample[1]!,
+        subject: 'CN=Cross-Signed CA B',
+        issuer: 'CN=Cross-Signed CA A',
+        fingerprintSha256: 'BB',
+        pem: forge.pki.certificateToPem(certB),
+        isRoot: false,
+      },
+    ]
+    const cycleGraph = buildChains(cyclePool)
+    expect(cycleGraph.rootNodes.length + cycleGraph.orphanNodes.length).toBeGreaterThanOrEqual(1)
+    const cycleSummary = computeChainSummary(cyclePool, cycleGraph)
+    expect(cycleSummary.isComplete).toBe(false)
   })
 })
 
@@ -535,5 +597,31 @@ describe('ChainValidator component', () => {
     const pfxModal2 = await screen.findByRole('dialog')
     fireEvent.click(pfxModal2.parentElement!)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('displays signature mismatch banner and Bad Sig badge in Classic Stack for tampered certificates', () => {
+    const sample = createCryptographicChain('3-tier-web')
+    const forgedLeaf = forge.pki.certificateFromPem(sample[2]!.pem)
+    const lastIdx = forgedLeaf.signature.length - 1
+    forgedLeaf.signature =
+      forgedLeaf.signature.slice(0, lastIdx) +
+      String.fromCharCode((forgedLeaf.signature.charCodeAt(lastIdx) ^ 0xff) & 0xff)
+
+    const bundlePem = [sample[0]!.pem, sample[1]!.pem, forge.pki.certificateToPem(forgedLeaf)].join(
+      '\n',
+    )
+
+    render(<ChainValidator />)
+    const textarea = screen.getByLabelText(/Certificate\(s\) in PEM format/i)
+    fireEvent.change(textarea, { target: { value: bundlePem } })
+    fireEvent.click(screen.getByRole('button', { name: /Load PEM/i }))
+
+    expect(
+      screen.getByText(/Invalid Cryptographic Signature Detected in Chain/i),
+    ).toBeInTheDocument()
+
+    // Switch to Classic Stack and verify Bad Sig badge appears instead of Valid
+    fireEvent.click(screen.getByRole('button', { name: /Classic Stack/i }))
+    expect(screen.getAllByText(/Bad Sig/i).length).toBeGreaterThanOrEqual(1)
   })
 })

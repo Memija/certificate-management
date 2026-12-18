@@ -111,6 +111,9 @@ describe('ocsp-helpers & ocsp-asn1', () => {
     expect(extractCdpCrlUrl('URI:http://crl.example.org/root.crl')).toBe(
       'http://crl.example.org/root.crl',
     )
+    expect(extractCdpCrlUrl('URI:https://ca.example.org/revocation/list.der')).toBe(
+      'https://ca.example.org/revocation/list.der',
+    )
     expect(extractAiaOcspUrl(null)).toBeNull()
     expect(extractCdpCrlUrl(null)).toBeNull()
   })
@@ -243,15 +246,21 @@ describe('OcspChecker component', () => {
       .mockRejectedValueOnce(new Error('Backend certutil process failed'))
 
     const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:diagnostic-html')
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
 
-    renderOcsp()
+    const { unmount } = renderOcsp()
 
     fireEvent.click(screen.getByRole('button', { name: /DigiCert EV RSA/i }))
     fireEvent.click(screen.getByRole('button', { name: /Check Revocation Status/i }))
 
     expect(await screen.findByText(/Differs from Expected Preset/i)).toBeInTheDocument()
     expect(screen.getAllByText('Endpoint Present')).toHaveLength(2)
+
+    // Headings must not duplicate protocol prefixes ("OCSP OCSP ..." / "CRL CRL ...")
+    const h3Texts = screen.getAllByRole('heading', { level: 3 }).map((el) => el.textContent ?? '')
+    expect(h3Texts.some((txt) => /OCSP\s+OCSP/i.test(txt))).toBe(false)
+    expect(h3Texts.some((txt) => /CRL\s+CRL/i.test(txt))).toBe(false)
 
     // Toggle diagnostic output, copy, and open in new tab
     const logToggle = screen.getByRole('button', {
@@ -271,10 +280,12 @@ describe('OcspChecker component', () => {
     expect(createUrlSpy).toHaveBeenCalled()
     expect(openSpy).toHaveBeenCalledWith('blob:diagnostic-html', '_blank', 'noopener,noreferrer')
 
-    // Dismiss result and trigger API error
+    // Dismiss result and trigger API error (also unmounts OcspResultPanel -> revokes pending blob URL)
     fireEvent.click(screen.getByRole('button', { name: /Clear Result/i }))
+    expect(revokeUrlSpy).toHaveBeenCalledWith('blob:diagnostic-html')
     fireEvent.click(screen.getByRole('button', { name: /Check Revocation Status/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Backend certutil process failed')
+    unmount()
   })
 
   it('detects CSR/CRL/Private Key inputs and navigates via useAppStore fallback or onNavigate prop', () => {

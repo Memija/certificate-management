@@ -1,7 +1,8 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Download, Eye, EyeOff } from 'lucide-react'
 
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { CertExtension, ParsedCertificate } from '@/types'
 import { formatExpiry, formatExpiryTooltip } from '@/utils/expiry-formatter'
 import { formatExtensionValue, splitPurposes, translatePurpose } from '@/utils/purpose-formatter'
@@ -25,17 +26,14 @@ export const CertificateDetails = memo(function CertificateDetails({
 }: CertificateDetailsProps) {
   const { t, i18n } = useTranslation()
   const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
+  const { copiedKey, copy, resetCopied } = useCopyToClipboard(2000)
+  const copied = copiedKey === 'pem'
   const [showPem, setShowPem] = useState(false)
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    return () => {
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-    }
-  }, [])
+    setShowPem(false)
+    resetCopied()
+  }, [cert.fingerprintSha256, cert.serialNumber, resetCopied])
 
   const downloadPemFile = (): void => {
     if (!cert.pem) {
@@ -63,40 +61,28 @@ export const CertificateDetails = memo(function CertificateDetails({
     }
   }
 
-  const copyToClipboard = async (value: string, successMessage: string): Promise<boolean> => {
-    try {
-      await navigator.clipboard.writeText(value)
-      showToast(successMessage, 'success')
-      return true
-    } catch (err) {
-      console.error('Clipboard copy failed:', err)
-      showToast(t('common.error', 'Error'), 'error')
-      return false
-    }
-  }
-
   const copyPemText = async (): Promise<void> => {
     if (!cert.pem) {
       return
     }
-    const ok = await copyToClipboard(
-      cert.pem,
-      t('app.winCertStore.certCard.copiedToast', 'PEM certificate copied to clipboard'),
-    )
+    const ok = await copy(cert.pem, 'pem')
     if (ok) {
-      setCopied(true)
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-      copiedTimerRef.current = setTimeout(() => {
-        setCopied(false)
-        copiedTimerRef.current = null
-      }, 2000)
+      showToast(
+        t('app.winCertStore.certCard.copiedToast', 'PEM certificate copied to clipboard'),
+        'success',
+      )
+    } else {
+      showToast(t('common.error', 'Error'), 'error')
     }
   }
 
   const copyValue = async (val: string, label: string): Promise<void> => {
-    await copyToClipboard(val, `${t('common.copiedToClipboard', 'Copied to clipboard')}: ${label}`)
+    const ok = await copy(val, label)
+    if (ok) {
+      showToast(`${t('common.copiedToClipboard', 'Copied to clipboard')}: ${label}`, 'success')
+    } else {
+      showToast(t('common.error', 'Error'), 'error')
+    }
   }
 
   const serialLabel = t('app.certDetails.serialNumber', 'Serial Number')

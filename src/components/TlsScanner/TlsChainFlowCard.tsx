@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowDown,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import { useToast } from '@/components/shared'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { TlsChainCertificate } from '@/types'
 
 import {
@@ -53,66 +54,63 @@ export const TlsChainFlowCard = memo(function TlsChainFlowCard({
   const { showToast } = useToast()
 
   const [isPemOpen, setIsPemOpen] = useState(false)
-  const [copiedPem, setCopiedPem] = useState(false)
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-    }
-  }, [])
+  const { copiedKey, copy } = useCopyToClipboard(2000)
+  const copiedPem = copiedKey === 'pem'
 
   const { role, isSelfSigned } = resolveChainRole(cert, index, chainLength)
   const isLeaf = role === 'leaf'
   const isIntermediate = role === 'intermediate'
-  const subjectCN = cert.subjectCN || formatDn(cert.subject) || 'Unknown'
-  const issuerCN = cert.issuerCN || formatDn(cert.issuer) || 'Unknown'
+  const unknownLabel = t('common.unknown', 'Unknown')
+  const subjectCN = cert.subjectCN || formatDn(cert.subject) || unknownLabel
+  const issuerCN = cert.issuerCN || formatDn(cert.issuer) || unknownLabel
 
   const validity = useMemo(
     () => calculateValidityProgress(cert.valid_from, cert.valid_to),
     [cert.valid_from, cert.valid_to],
   )
 
-  const copyText = async (val: string, label: string): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(val)
-      showToast(`${label}: ${t('common.copiedToClipboard', 'Copied to clipboard')}`, 'success')
-    } catch (err) {
-      console.error('Clipboard copy failed:', err)
-      showToast(t('common.error', 'Error'), 'error')
-    }
-  }
+  const copyText = useCallback(
+    async (val: string, label: string): Promise<void> => {
+      const ok = await copy(val, label)
+      if (ok) {
+        showToast(`${label}: ${t('common.copiedToClipboard', 'Copied to clipboard')}`, 'success')
+      } else {
+        showToast(t('common.error', 'Error'), 'error')
+      }
+    },
+    [copy, showToast, t],
+  )
 
-  const copyPem = async (): Promise<void> => {
+  const handleCopyText = useCallback(
+    (val: string, label: string) => {
+      void copyText(val, label)
+    },
+    [copyText],
+  )
+
+  const copyPem = useCallback(async (): Promise<void> => {
     if (!cert.pem) {
       return
     }
-    try {
-      await navigator.clipboard.writeText(cert.pem)
-      setCopiedPem(true)
+    const ok = await copy(cert.pem, 'pem')
+    if (ok) {
       showToast(t('common.copiedToClipboard', 'Copied to clipboard'), 'success')
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-      copiedTimerRef.current = setTimeout(() => {
-        setCopiedPem(false)
-        copiedTimerRef.current = null
-      }, 2000)
-    } catch (err) {
-      console.error('Clipboard PEM copy failed:', err)
+    } else {
       showToast(t('common.error', 'Error'), 'error')
     }
-  }
+  }, [cert.pem, copy, showToast, t])
 
-  const downloadPem = (): void => {
+  const handleCopyPem = useCallback(() => {
+    void copyPem()
+  }, [copyPem])
+
+  const downloadPem = useCallback((): void => {
     if (!cert.pem) {
       return
     }
     triggerPemDownload(cert.pem, subjectCN)
     showToast(t('app.tlsScanner.downloadPem', 'Download PEM'), 'success')
-  }
+  }, [cert.pem, showToast, subjectCN, t])
 
   const roleLabel = isLeaf
     ? t('app.certDetails.leafCert', 'Leaf Certificate')
@@ -339,8 +337,8 @@ export const TlsChainFlowCard = memo(function TlsChainFlowCard({
         <TlsCertSections
           cert={cert}
           isPemOpen={isPemOpen}
-          onCopyText={(val, label) => void copyText(val, label)}
-          onCopyPem={() => void copyPem()}
+          onCopyText={handleCopyText}
+          onCopyPem={handleCopyPem}
           onDownloadPem={downloadPem}
         />
       </article>

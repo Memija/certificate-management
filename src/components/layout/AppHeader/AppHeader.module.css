@@ -247,13 +247,9 @@
 }
 
 .langOptionActive {
-  color: #34d399;
+  color: var(--text-accent);
   background: var(--success-bg);
   font-weight: 600;
-}
-
-:global([data-theme='light']) .langOptionActive {
-  color: #047857;
 }
 
 .themeToggle {

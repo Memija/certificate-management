@@ -116,7 +116,10 @@ describe('CtLogSearch', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith('/api/ctsearch?domain=example.com')
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/ctsearch?domain=example.com',
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      )
       expect(container.querySelector('#ct-live-status-pill')).toBeInTheDocument()
     })
 

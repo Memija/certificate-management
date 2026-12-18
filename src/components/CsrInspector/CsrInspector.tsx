@@ -133,15 +133,13 @@ export function CsrInspector({ onNavigate }: CsrInspectorProps = {}) {
   )
 
   const removeEntry = (id: string): void => {
-    setEntries((prev) => {
-      const remaining = prev.filter((e) => e.id !== id)
-      if (resolvedActiveId === id) {
-        const removedIdx = prev.findIndex((e) => e.id === id)
-        const next = remaining[removedIdx] ?? remaining[removedIdx - 1] ?? remaining[0] ?? null
-        setActiveEntryId(next ? next.id : null)
-      }
-      return remaining
-    })
+    const removedIdx = entries.findIndex((e) => e.id === id)
+    const remaining = entries.filter((e) => e.id !== id)
+    setEntries((prev) => prev.filter((e) => e.id !== id))
+    if (resolvedActiveId === id) {
+      const next = remaining[removedIdx] ?? remaining[removedIdx - 1] ?? remaining[0] ?? null
+      setActiveEntryId(next ? next.id : null)
+    }
   }
 
   const clearAll = (): void => {

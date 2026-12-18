@@ -62,11 +62,15 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
 
   const isMountedRef = useRef(true)
   const inFlightRef = useRef(false)
+  const searchSeqRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     isMountedRef.current = true
     return () => {
       isMountedRef.current = false
+      searchSeqRef.current += 1
+      abortControllerRef.current?.abort()
     }
   }, [])
 
@@ -92,6 +96,11 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
         return
       }
 
+      const seq = ++searchSeqRef.current
+      abortControllerRef.current?.abort()
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+
       inFlightRef.current = true
       clearCooldown()
       setLoading(true)
@@ -105,8 +114,12 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
         try {
           response = await fetchLocalApiJson<LocalCtApiResponse>(
             `/api/ctsearch?domain=${encodeURIComponent(trimmed)}`,
+            { signal: controller.signal },
           )
         } catch (apiErr: unknown) {
+          if (!isMountedRef.current || seq !== searchSeqRef.current) {
+            return
+          }
           if (isWebFallbackError(apiErr)) {
             const { searchCtLogsClientSide } = await import('@/utils/web-fallbacks')
             response = await searchCtLogsClientSide(trimmed, preset)
@@ -115,7 +128,7 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
           }
         }
 
-        if (!isMountedRef.current) {
+        if (!isMountedRef.current || seq !== searchSeqRef.current) {
           return
         }
 
@@ -130,10 +143,10 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
         })
         startCooldown(targetKey)
       } catch (err: unknown) {
-        console.warn('CT log search failed, checking sample fallback:', err)
-        if (!isMountedRef.current) {
+        if (!isMountedRef.current || seq !== searchSeqRef.current) {
           return
         }
+        console.warn('CT log search failed, checking sample fallback:', err)
         if (preset && preset.sampleData.length > 0) {
           setResults(deduplicateAndSortCtEntries([], preset.sampleData))
           setIsSampleData(true)
@@ -155,9 +168,11 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
           setProviderInfo(null)
         }
       } finally {
-        inFlightRef.current = false
-        if (isMountedRef.current) {
-          setLoading(false)
+        if (seq === searchSeqRef.current) {
+          inFlightRef.current = false
+          if (isMountedRef.current) {
+            setLoading(false)
+          }
         }
       }
     },
@@ -195,6 +210,11 @@ export function CtLogSearch(_props: CtLogSearchProps = {}) {
   }
 
   const handleClear = (): void => {
+    searchSeqRef.current += 1
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    inFlightRef.current = false
+    setLoading(false)
     clearCooldown()
     setDomain('')
     setActivePresetId(null)

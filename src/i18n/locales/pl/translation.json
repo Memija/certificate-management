@@ -93,7 +93,9 @@
       "emptyTitle": "Pusta baza danych",
       "emptyDesc": "Nie znaleziono podpisów UEFI w zmiennej {{varName}}.",
       "criticalWarning": "Ostrzeżenie krytyczne",
-      "warning": "Ostrzeżenie"
+      "warning": "Ostrzeżenie",
+      "parseUnrecognized": "Nie można przeanalizować {{varName}} jako listy podpisów EFI ani certyfikatu X.509.",
+      "parseFailed": "Błąd analizowania {{varName}}: {{detail}}"
     },
     "certDetails": {
       "signatureList": "Lista podpisów #{{index}}",
@@ -522,7 +524,10 @@
       "sampleAlreadyLoaded": "Ten przykładowy łańcuch jest już załadowany",
       "pathLenConstraint": "Ograniczenie długości ścieżki",
       "sampleExpired": "Wygasły certyfikat",
-      "sampleBadSig": "Nieprawidłowy podpis"
+      "sampleBadSig": "Nieprawidłowy podpis",
+      "signatureMismatchTitle": "Wykryto nieprawidłowy podpis kryptograficzny w łańcuchu",
+      "signatureMismatchDesc": "Jeden lub więcej certyfikatów nie przeszło kryptograficznej weryfikacji podpisu względem swojego wystawcy.",
+      "viewMode": "Tryb widoku"
     },
     "crl": {
       "eyebrow": "Status odwołania i RFC 5280",
@@ -731,7 +736,9 @@
       "launchCrlInspector": "Otwórz Inspektor CRL",
       "unsupportedFileType": "Nieobsługiwany typ pliku. Proszę przesłać plik certyfikatu (.pem, .cer, .crt, .der).",
       "jsonNotCert": "Podany plik lub zawartość to JSON, a nie certyfikat X.509.",
-      "missingPemHeaders": "Proszę podać certyfikat w formacie PEM rozpoczynający się od -----BEGIN CERTIFICATE-----."
+      "missingPemHeaders": "Proszę podać certyfikat w formacie PEM rozpoczynający się od -----BEGIN CERTIFICATE-----.",
+      "diagnosticPageTitle": "Wynik diagnostyczny Windows certutil -verify -urlfetch",
+      "diagnosticLinesCount": "Sprawdzanie unieważnienia • {{count}} wierszy"
     },
     "ctLog": {
       "eyebrow": "Publiczny Audyt & RFC 6962",
@@ -1010,7 +1017,8 @@
           "badge": "RSA 4096",
           "desc": "Zgodny 4096-bitowy certyfikat i klucz prywatny (vault.internal.sec)"
         }
-      }
+      },
+      "bitMismatch": "{{certBits}} bitów (Certyfikat) vs {{keyBits}} bitów (Klucz)"
     },
     "keyGenerator": {
       "title": "Generator Par Kluczy & CSR / Samopodpisanych Certyfikatów",

@@ -167,7 +167,9 @@ export const TlsCertSections = memo(function TlsCertSections({
           </div>
           <div className={`mono ${styles.paramVal} ${styles.paramValRow}`}>
             <span className={styles.ellipsisText}>
-              {cert.fingerprint256 ? `${cert.fingerprint256.slice(0, 23)}...` : 'N/A'}
+              {cert.fingerprint256
+                ? `${cert.fingerprint256.slice(0, 23)}...`
+                : t('app.ocsp.notAvailable', 'N/A')}
             </span>
             {Boolean(cert.fingerprint256) && (
               <button
@@ -231,9 +233,9 @@ export const TlsCertSections = memo(function TlsCertSections({
           </div>
 
           <div className={styles.sanList}>
-            {filteredSans.map((san) => (
+            {filteredSans.map((san, idx) => (
               <button
-                key={san}
+                key={`${san}-${idx}`}
                 type="button"
                 className={styles.sanPillBtn}
                 onClick={() => onCopyText(san, t('app.tlsScanner.domainSan', 'Domain SAN'))}

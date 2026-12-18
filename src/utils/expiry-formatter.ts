@@ -4,7 +4,9 @@
  * with complete multi-language localization.
  */
 
-import type { SimpleTranslateFn, TranslateFn } from '@/types'
+import type { TranslateFn } from '@/types'
+
+import { invokeTranslate } from './i18n-helpers'
 
 export interface ExpiryBreakdown {
   years: number
@@ -21,18 +23,6 @@ export interface FormatExpiryOptions {
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>()
 const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
-
-function invokeTranslate(
-  t: TranslateFn,
-  key: string,
-  optionsOrDefault?: string | Record<string, unknown>,
-): string {
-  const fn = t as SimpleTranslateFn
-  if (typeof optionsOrDefault === 'string') {
-    return fn(key, optionsOrDefault)
-  }
-  return fn(key, optionsOrDefault)
-}
 
 function getPluralRules(lang: string): Intl.PluralRules | null {
   const key = lang || 'en'

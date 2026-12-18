@@ -84,4 +84,91 @@ describe('NotFoundView & static 404.html', () => {
     expect(html).toContain('id="relic-stage"')
     expect(html).toContain('id="relic-optic"')
   })
+
+  it('tracks mouse pointer smoothly via rAF, guards touch/zero viewport, respects reduced motion, and handles CTA focus', () => {
+    const rafQueue: FrameRequestCallback[] = []
+    let nextRafId = 1
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb)
+      return nextRafId++
+    })
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: false,
+    } as MediaQueryList)
+
+    const { container, unmount } = render(<NotFoundView onNavigate={vi.fn()} />)
+
+    // Focus / blur on primary CTA updates status relay
+    const dashBtn = screen.getByRole('button', { name: 'Return to Dashboard' })
+    fireEvent.focus(dashBtn)
+    expect(screen.getByRole('status')).toHaveTextContent('Route locked: Return to Dashboard')
+    fireEvent.blur(dashBtn)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Target route not found — select a destination',
+    )
+
+    const stage = container.querySelector('[class*="relicStage"]') as HTMLDivElement
+    expect(stage).not.toBeNull()
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      top: 100,
+      width: 240,
+      height: 240,
+      right: 340,
+      bottom: 340,
+      x: 100,
+      y: 100,
+      toJSON: () => ({}),
+    })
+
+    // Touch events are ignored
+    const touchEvent = new Event('pointermove') as PointerEvent
+    Object.defineProperty(touchEvent, 'pointerType', { value: 'touch' })
+    window.dispatchEvent(touchEvent)
+    expect(rafSpy).not.toHaveBeenCalled()
+
+    // Zero-viewport guard prevents NaN transforms
+    const origWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 0 })
+    const zeroEvent = new Event('pointermove') as PointerEvent
+    Object.defineProperty(zeroEvent, 'pointerType', { value: 'mouse' })
+    Object.defineProperty(zeroEvent, 'clientX', { value: 300 })
+    Object.defineProperty(zeroEvent, 'clientY', { value: 250 })
+    window.dispatchEvent(zeroEvent)
+    expect(rafSpy).not.toHaveBeenCalled()
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: origWidth || 1024 })
+
+    // Mouse move schedules rAF and drives tilt + optic/iris transforms until convergence
+    const mouseEvent = new Event('pointermove') as PointerEvent
+    Object.defineProperty(mouseEvent, 'pointerType', { value: 'mouse' })
+    Object.defineProperty(mouseEvent, 'clientX', { value: 420 })
+    Object.defineProperty(mouseEvent, 'clientY', { value: 320 })
+    window.dispatchEvent(mouseEvent)
+    expect(rafSpy).toHaveBeenCalled()
+
+    let frames = 0
+    while (rafQueue.length > 0 && frames < 120) {
+      const cb = rafQueue.shift()!
+      cb(frames * 16)
+      frames += 1
+    }
+    expect(frames).toBeGreaterThan(1)
+    expect(container.querySelector('[transform*="translate("]')).not.toBeNull()
+
+    // Pointer leave schedules return-to-center animation, and unmount cancels active rAF
+    document.dispatchEvent(new Event('pointerleave'))
+    expect(rafQueue.length).toBeGreaterThan(0)
+    unmount()
+    expect(cancelRafSpy).toHaveBeenCalled()
+
+    // Reduced-motion disables pointer listeners entirely
+    rafSpy.mockClear()
+    matchMediaSpy.mockReturnValue({ matches: true } as MediaQueryList)
+    render(<NotFoundView onNavigate={vi.fn()} />)
+    window.dispatchEvent(mouseEvent)
+    expect(rafSpy).not.toHaveBeenCalled()
+
+    vi.restoreAllMocks()
+  })
 })

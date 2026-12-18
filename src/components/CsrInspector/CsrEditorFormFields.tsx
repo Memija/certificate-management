@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle, Upload, Zap } from 'lucide-react'
 
-import { CountryCodeAutocomplete } from '@/components/shared'
+import { CountryCodeAutocomplete, useToast } from '@/components/shared'
 import { getCountryName, isValidCountryCode } from '@/data/country-codes'
 import type { CsrFieldErrors } from '@/types'
 
@@ -141,6 +141,7 @@ export function CsrEditorFormFields({
   fieldErrors,
 }: CsrEditorFormFieldsProps) {
   const { t, i18n } = useTranslation()
+  const { showToast } = useToast()
   const keyFileInputRef = useRef<HTMLInputElement>(null)
 
   const handleKeyFileUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
@@ -157,6 +158,7 @@ export function CsrEditorFormFields({
     }
     reader.onerror = () => {
       console.error('Failed to read uploaded private key file')
+      showToast(t('common.error', 'Error'), 'error')
     }
     reader.readAsText(file)
     e.target.value = ''
@@ -341,7 +343,11 @@ export function CsrEditorFormFields({
           {t('app.csr.editor.signingKeySection', 'Signing Key & Cryptography')}
         </h3>
 
-        <div className={styles.radioGroup}>
+        <div
+          className={styles.radioGroup}
+          role="radiogroup"
+          aria-label={t('app.csr.editor.signingKeySection', 'Signing Key & Cryptography')}
+        >
           <label
             className={`${styles.radioLabel} ${keyMode === 'generate' ? styles.radioLabelActive : ''}`}
           >

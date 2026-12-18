@@ -103,5 +103,13 @@ describe('csr-validation', () => {
       { checkPlaceholders: true },
     )
     expect(validSubjectRes.isValid).toBe(true)
+
+    // SAN-only CSR with empty CN passes even when checkPlaceholders is enabled and requireCn is false
+    const sanOnlyWithPlaceholders = validateCsr(
+      { cn: '', org: 'Acme Corp' },
+      { requireCn: false, checkPlaceholders: true, sans: 'api.example.com, *.api.example.com' },
+    )
+    expect(sanOnlyWithPlaceholders.isValid).toBe(true)
+    expect(sanOnlyWithPlaceholders.errors.cn).toBeUndefined()
   })
 })

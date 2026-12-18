@@ -1,4 +1,7 @@
-import type { CertExtension, SimpleTranslateFn, TlsChainCertificate, TranslateFn } from '@/types'
+import type { CertExtension, TlsChainCertificate, TranslateFn } from '@/types'
+import { downloadTextFile, sanitizeFilename } from '@/utils/file-download'
+import { invokeTranslate } from '@/utils/i18n-helpers'
+import { translateExtensionName } from '@/utils/purpose-formatter'
 
 import { derB64ToPem, enrichTlsChain, formatDn } from './tls-chain-enricher'
 
@@ -89,11 +92,6 @@ const DN_META: Record<string, readonly [string, string]> = {
   SERIALNUMBER: ['Serial Number', 'serialNumber'],
   E: ['Email', 'email'],
   EMAILADDRESS: ['Email', 'email'],
-}
-
-function invokeTranslate(t: TranslateFn, key: string, defaultValue: string): string {
-  const fn = t as SimpleTranslateFn
-  return fn(key, defaultValue)
 }
 
 function getDnFieldLabel(rawKey: string, t?: TranslateFn): string {
@@ -285,30 +283,10 @@ export function resolveChainRole(
 export function translateExtensionLabel(ext: CertExtension, t: TranslateFn): string {
   const rawName = ext.name || ''
   const rawOid = ext.oid || ''
-  const fallback = rawName || rawOid
-  const oidFb = invokeTranslate(
-    t,
-    `app.winCertStore.extensions.${rawOid.replace(/\./g, '_')}`,
-    fallback,
-  )
-  const lowerFb = invokeTranslate(
-    t,
-    `app.winCertStore.extensions.${rawName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`,
-    oidFb,
-  )
-  return invokeTranslate(t, `app.winCertStore.extensions.${rawName.replace(/\s+/g, '')}`, lowerFb)
+  return translateExtensionName(rawName || rawOid, t, rawOid)
 }
 
 export function triggerPemDownload(pem: string, baseFilename: string): void {
-  const safeBase = (baseFilename || 'certificate').replace(/[^a-zA-Z0-9.-]/g, '_')
-  const blob = new Blob([pem], { type: 'application/x-pem-file' })
-  const url = URL.createObjectURL(blob)
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${safeBase}.pem`
-    anchor.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  const safeBase = sanitizeFilename(baseFilename || 'certificate', 'certificate')
+  downloadTextFile(pem, `${safeBase}.pem`, 'application/x-pem-file')
 }

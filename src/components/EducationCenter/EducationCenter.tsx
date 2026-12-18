@@ -256,7 +256,6 @@ export function EducationCenter({ onNavigate }: EducationCenterProps = {}) {
         topicId={selectedTopicId}
         onClose={handleCloseModal}
         onNavigate={navigate}
-        onSelectTopic={setSelectedTopicId}
       />
     </div>
   )

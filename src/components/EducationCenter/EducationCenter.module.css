@@ -11,6 +11,11 @@
   margin: 0 auto 1.5rem;
   padding: 0.55rem 1rem;
 }
+.searchBar:focus-within {
+  border-color: var(--accent-color);
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
 .searchIcon {
   color: var(--text-muted);
   flex-shrink: 0;

@@ -24,12 +24,15 @@ const LOCALE_LOADERS: Partial<Record<SupportedLanguage, LocaleLoader>> = {
   pl: () => import('./locales/pl/translation.json'),
 }
 
-function extractBundle(mod: LocaleModule | TranslationResource): TranslationResource {
-  const candidate = (mod as { default?: unknown }).default
-  if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
-    return candidate as TranslationResource
+function extractBundle(mod: unknown): TranslationResource {
+  if (mod && typeof mod === 'object' && !Array.isArray(mod)) {
+    const candidate = (mod as { default?: unknown }).default
+    if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+      return candidate as TranslationResource
+    }
+    return mod as TranslationResource
   }
-  return mod as TranslationResource
+  return {}
 }
 
 const pendingLoads = new Map<SupportedLanguage, Promise<void>>()
@@ -110,19 +113,17 @@ function syncDocumentLocale(lng: string): void {
   }
 }
 
+if (initialLanguage === 'en') {
+  syncDocumentLocale('en')
+}
+
 export const initialI18nReady: Promise<void> =
   initialLanguage !== 'en'
     ? ensureLanguageLoaded(initialLanguage).then(async () => {
         await origChangeLanguage(initialLanguage)
         syncDocumentLocale(initialLanguage)
       })
-    : Promise.resolve().then(() => {
-        syncDocumentLocale('en')
-      })
-
-if (initialLanguage === 'en') {
-  syncDocumentLocale('en')
-}
+    : Promise.resolve()
 
 i18n.on('languageChanged', (lng) => {
   syncDocumentLocale(lng)
@@ -140,7 +141,7 @@ if (import.meta.hot) {
   import.meta.hot.accept(['./locales/en/translation.json'], (modules) => {
     const [newEn] = modules
     if (newEn) {
-      const bundle = extractBundle(newEn as unknown as LocaleModule)
+      const bundle = extractBundle(newEn)
       i18n.addResourceBundle('en', 'translation', bundle, true, true)
       i18n.emit('loaded', { en: { translation: true } })
     }

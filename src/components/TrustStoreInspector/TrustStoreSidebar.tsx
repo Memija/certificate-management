@@ -92,10 +92,11 @@ export const TrustStoreSidebar = memo(function TrustStoreSidebar({
               <button
                 key={getEntryKey(entry)}
                 type="button"
+                aria-pressed={isSelected}
                 className={`${styles.certListItem} ${isSelected ? styles.certListItemActive : ''}`}
                 onClick={() => onSelectEntry(entry)}
               >
-                <div className={styles.certItemTop}>
+                <span className={styles.certItemTop}>
                   <Shield
                     size={14}
                     className={isSelected ? styles.iconAccent : styles.iconMuted}
@@ -108,8 +109,8 @@ export const TrustStoreSidebar = memo(function TrustStoreSidebar({
                   {Boolean(entry.isEncryptedJksKey && !entry.privateKeyPem) && (
                     <Lock size={13} className={styles.iconWarning} aria-hidden="true" />
                   )}
-                </div>
-                <div className={styles.certItemMeta}>
+                </span>
+                <span className={styles.certItemMeta}>
                   {entry.certificate.isExpired ? (
                     <span className={styles.certItemExpired}>
                       {t('app.certDetails.expired', 'Expired')} ({expiryText})
@@ -122,7 +123,7 @@ export const TrustStoreSidebar = memo(function TrustStoreSidebar({
                       ({expiryText})
                     </span>
                   )}
-                </div>
+                </span>
               </button>
             )
           })}

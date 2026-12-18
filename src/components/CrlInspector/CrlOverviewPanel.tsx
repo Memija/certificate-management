@@ -1,13 +1,11 @@
 import type React from 'react'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Calendar,
-  Check,
   CheckCircle,
   ChevronDown,
   ChevronUp,
-  Copy,
   Download,
   Eye,
   EyeOff,
@@ -19,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { useToast } from '@/components/shared'
+import { InlineCopyButton, useToast } from '@/components/shared'
 import type { ParsedCRL } from '@/types'
 
 import {
@@ -38,53 +36,6 @@ export interface CrlOverviewPanelProps {
   onReplace: () => void
   onClear: () => void
   children?: React.ReactNode
-}
-
-function InlineCopyButton({ value, label }: { value: string; label: string }) {
-  const { t } = useTranslation()
-  const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current)
-      }
-    }
-  }, [])
-
-  const copyAria = `${t('common.copyToClipboard', 'Copy to clipboard')}: ${label}`
-
-  const handleCopy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(value)
-      showToast(t('common.copiedToClipboard', 'Copied to clipboard'), 'success')
-      setCopied(true)
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current)
-      }
-      timerRef.current = setTimeout(() => {
-        setCopied(false)
-        timerRef.current = null
-      }, 1500)
-    } catch (err) {
-      console.error('Clipboard copy failed:', err)
-      showToast(t('common.error', 'Error'), 'error')
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => void handleCopy()}
-      aria-label={copyAria}
-      title={t('common.copyToClipboard', 'Copy to clipboard')}
-      className={`${styles.copyIconBtn} ${copied ? styles.copyIconBtnSuccess : ''}`}
-    >
-      {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-    </button>
-  )
 }
 
 export const CrlOverviewPanel = memo(function CrlOverviewPanel({
@@ -221,7 +172,11 @@ export const CrlOverviewPanel = memo(function CrlOverviewPanel({
                 aria-hidden="true"
               />
               <span className={crl.isExpired ? styles.expiredDateText : undefined}>
-                {formatCrlDate(crl.nextUpdate, i18n.language)}{' '}
+                {formatCrlDate(
+                  crl.nextUpdate,
+                  i18n.language,
+                  t('app.chain.noneSpecified', 'None specified'),
+                )}{' '}
                 {crl.isExpired ? `(${t('app.certDetails.expired', 'Expired')})` : ''}
               </span>
             </span>
@@ -231,7 +186,12 @@ export const CrlOverviewPanel = memo(function CrlOverviewPanel({
           <div className="details-value mono">
             <span className={styles.fingerprintRow}>
               <span>{crl.fingerprintSha256}</span>
-              <InlineCopyButton value={crl.fingerprintSha256} label={sha256Label} />
+              <InlineCopyButton
+                text={crl.fingerprintSha256}
+                fieldLabel={sha256Label}
+                showCheckIcon
+                iconSize={13}
+              />
             </span>
           </div>
         </div>
@@ -364,7 +324,7 @@ export const CrlOverviewPanel = memo(function CrlOverviewPanel({
         {showPem && (
           <div className={styles.rawPemWrap}>
             <div className={styles.rawPemCopyPos}>
-              <InlineCopyButton value={crl.pem} label="PEM" />
+              <InlineCopyButton text={crl.pem} fieldLabel="PEM" showCheckIcon iconSize={13} />
             </div>
             <pre className={`code-block ${styles.rawPemPre}`}>{crl.pem}</pre>
           </div>

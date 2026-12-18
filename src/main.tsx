@@ -29,7 +29,7 @@ function bootstrapApp(): void {
   const mount = (): void => {
     createRoot(rootElement).render(
       <StrictMode>
-        <ErrorBoundary>
+        <ErrorBoundary headingLevel="h1">
           <App />
         </ErrorBoundary>
       </StrictMode>,

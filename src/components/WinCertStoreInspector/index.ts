@@ -1,5 +1,1 @@
-export {
-  WinCertStoreInspector as default,
-  WinCertStoreInspector,
-  type WinCertStoreInspectorProps,
-} from './WinCertStoreInspector'
+export { WinCertStoreInspector as default, WinCertStoreInspector } from './WinCertStoreInspector'

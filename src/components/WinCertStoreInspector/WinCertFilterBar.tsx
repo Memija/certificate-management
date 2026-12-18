@@ -155,6 +155,9 @@ export const WinCertFilterBar = memo(function WinCertFilterBar({
   )
   const sortDialogLabel = t('app.dashboard.selectSortField', 'Sort Certificates')
   const closeLabel = t('common.cancel', 'Cancel')
+  const sortDirLabel = sortAsc
+    ? t('app.dashboard.orderAsc', 'Ascending')
+    : t('app.dashboard.orderDesc', 'Descending')
 
   return (
     <>
@@ -170,11 +173,13 @@ export const WinCertFilterBar = memo(function WinCertFilterBar({
               onClick={() => onTimelineFilterChange(item.id)}
               className={`metric-card ${styles.statBtn} ${active ? styles.statBtnActive : ''}`}
             >
-              <div className={`metric-icon-wrap ${item.tone}`}>{item.icon}</div>
-              <div className={styles.metricInfo}>
-                <div className={styles.metricVal}>{item.value}</div>
-                <div className={styles.metricLabel}>{item.label}</div>
-              </div>
+              <span className={`metric-icon-wrap ${item.tone}`} aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className={styles.metricInfo}>
+                <span className={styles.metricVal}>{item.value}</span>{' '}
+                <span className={styles.metricLabel}>{item.label}</span>
+              </span>
             </button>
           )
         })}
@@ -235,7 +240,7 @@ export const WinCertFilterBar = memo(function WinCertFilterBar({
             ) : (
               <ChevronDown size={14} aria-hidden="true" />
             )}
-            <span>{sortAsc ? 'ASC' : 'DESC'}</span>
+            <span>{sortDirLabel}</span>
           </button>
         </div>
 
@@ -276,7 +281,7 @@ export const WinCertFilterBar = memo(function WinCertFilterBar({
               ) : (
                 <ChevronDown size={14} aria-hidden="true" />
               )}
-              <span>{sortAsc ? 'ASC' : 'DESC'}</span>
+              <span>{sortDirLabel}</span>
             </button>
           </div>
         </div>
@@ -319,7 +324,7 @@ export const WinCertFilterBar = memo(function WinCertFilterBar({
                     ) : (
                       <ChevronDown size={13} aria-hidden="true" />
                     )}
-                    <span>{sortAsc ? 'ASC' : 'DESC'}</span>
+                    <span>{sortDirLabel}</span>
                   </button>
 
                   <button
@@ -358,23 +363,24 @@ export const WinCertFilterBar = memo(function WinCertFilterBar({
                         setIsSortOpen(false)
                       }}
                     >
-                      <div className={styles.sheetOptLeft}>
-                        <div
+                      <span className={styles.sheetOptLeft}>
+                        <span
                           className={`${styles.sheetOptIcon} ${isActive ? styles.sheetOptIconActive : ''}`}
+                          aria-hidden="true"
                         >
                           {item.renderIcon(16)}
-                        </div>
-                        <div className={styles.sheetOptDetails}>
+                        </span>
+                        <span className={styles.sheetOptDetails}>
                           <span className={styles.sheetOptLabel}>{label}</span>
                           {isActive && <span className={styles.sheetOptHint}>{dirText}</span>}
-                        </div>
-                      </div>
+                        </span>
+                      </span>
 
                       {isActive && (
-                        <div className={styles.sheetActivePill}>
+                        <span className={styles.sheetActivePill}>
                           <span>{sortAsc ? '↑' : '↓'}</span>
                           <Check size={14} aria-hidden="true" />
-                        </div>
+                        </span>
                       )}
                     </button>
                   )

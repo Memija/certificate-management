@@ -194,7 +194,10 @@ describe('SecureBootInspector', () => {
     // Refresh button reloads from API with &refresh=true and keeps PK selected
     fireEvent.click(screen.getByRole('button', { name: /Refresh/i }))
     await waitFor(() => {
-      expect(mockedFetchLocalApiJson).toHaveBeenCalledWith('/api/secureboot?var=all&refresh=true')
+      expect(mockedFetchLocalApiJson).toHaveBeenCalledWith(
+        '/api/secureboot?var=all&refresh=true',
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      )
     })
     expect(screen.getByText(/Custom Platform Leaf Cert/)).toBeInTheDocument()
   })

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Copy, Download, FileKey, Shield } from 'lucide-react'
 
 import { useToast } from '@/components/shared'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 
 import { type KeyGeneratorOutputType, triggerTextDownload } from './key-generator-helpers'
 
@@ -22,11 +23,11 @@ export function KeyGeneratorOutputPanel({
 }: KeyGeneratorOutputPanelProps) {
   const { t } = useTranslation()
   const { showToast } = useToast()
+  const { copy } = useCopyToClipboard(1500)
 
   const copyToClipboard = (text: string, label: string): void => {
-    void navigator.clipboard
-      .writeText(text)
-      .then(() => {
+    void copy(text, label).then((ok) => {
+      if (ok) {
         showToast(
           t('app.keyGenerator.copiedToast', {
             label,
@@ -34,11 +35,10 @@ export function KeyGeneratorOutputPanel({
           }),
           'success',
         )
-      })
-      .catch((err: unknown) => {
-        console.error('Clipboard copy failed:', err)
+      } else {
         showToast(t('common.error', 'Error'), 'error')
-      })
+      }
+    })
   }
 
   const downloadFile = (content: string, filename: string, mime: string): void => {

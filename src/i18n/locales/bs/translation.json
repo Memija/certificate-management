@@ -93,7 +93,9 @@
       "emptyTitle": "Prazna baza podataka",
       "emptyDesc": "Nisu pronađeni UEFI potpisi u varijabli {{varName}}.",
       "criticalWarning": "Kritično upozorenje",
-      "warning": "Upozorenje"
+      "warning": "Upozorenje",
+      "parseUnrecognized": "Nije moguće raščlaniti {{varName}} kao EFI listu potpisa ili X.509 certifikat.",
+      "parseFailed": "Greška pri raščlanjivanju {{varName}}: {{detail}}"
     },
     "certDetails": {
       "signatureList": "Lista potpisa #{{index}}",
@@ -518,7 +520,10 @@
       "sampleAlreadyLoaded": "Ovaj primjer lanca je već učitan",
       "pathLenConstraint": "Ograničenje dužine putanje",
       "sampleExpired": "Istekli certifikat",
-      "sampleBadSig": "Nevažeći potpis"
+      "sampleBadSig": "Nevažeći potpis",
+      "signatureMismatchTitle": "Otkriven neispravan kriptografski potpis u lancu",
+      "signatureMismatchDesc": "Jedan ili više certifikata nije prošlo kriptografsku provjeru potpisa kod svog izdavaoca.",
+      "viewMode": "Način prikaza"
     },
     "crl": {
       "eyebrow": "Status opoziva i RFC 5280",
@@ -727,7 +732,9 @@
       "launchCrlInspector": "Otvori CRL Inspektor",
       "unsupportedFileType": "Nepodržan tip datoteke. Molimo učitajte certifikat (.pem, .cer, .crt, .der).",
       "jsonNotCert": "Učitana datoteka ili sadržaj je JSON, a ne X.509 certifikat.",
-      "missingPemHeaders": "Molimo unesite certifikat u PEM formatu koji počinje sa -----BEGIN CERTIFICATE-----."
+      "missingPemHeaders": "Molimo unesite certifikat u PEM formatu koji počinje sa -----BEGIN CERTIFICATE-----.",
+      "diagnosticPageTitle": "Windows certutil -verify -urlfetch dijagnostički izlaz",
+      "diagnosticLinesCount": "Provjera opoziva • {{count}} linija"
     },
     "ctLog": {
       "eyebrow": "Javna Revizija & RFC 6962",
@@ -1006,7 +1013,8 @@
           "badge": "RSA 4096",
           "desc": "Odgovarajući 4096-bitni certifikat i privatni ključ (vault.internal.sec)"
         }
-      }
+      },
+      "bitMismatch": "{{certBits}} bita (Certifikat) naspram {{keyBits}} bita (Ključ)"
     },
     "keyGenerator": {
       "title": "Generator Parova Ključeva & CSR / Samopotpisanih Certifikata",

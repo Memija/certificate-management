@@ -1,5 +1,1 @@
-export {
-  SecureBootInspector as default,
-  SecureBootInspector,
-  type SecureBootInspectorProps,
-} from './SecureBootInspector'
+export { SecureBootInspector as default, SecureBootInspector } from './SecureBootInspector'

@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { AlertTriangle, Loader2, Monitor, RefreshCw, Shield, ShieldCheck } from 'lucide-react'
 
 import { ModuleHeader } from '@/components/shared'
-import type { AppMode, StoreLocation, StoreName, WinCertEntry } from '@/types'
+import type { StoreLocation, StoreName, WinCertEntry } from '@/types'
 import { fetchLocalApiJson } from '@/utils/api-client'
 
 import {
@@ -20,13 +20,9 @@ import { StoreIcon, WinCertStoreTabs } from './WinCertStoreTabs'
 
 import styles from './WinCertStoreInspector.module.css'
 
-export interface WinCertStoreInspectorProps {
-  onNavigate?: (mode: AppMode) => void
-}
-
 const SKELETON_IDS = ['sk-1', 'sk-2', 'sk-3', 'sk-4'] as const
 
-export function WinCertStoreInspector(_props?: WinCertStoreInspectorProps) {
+export function WinCertStoreInspector() {
   const { t } = useTranslation()
   const [location, setLocation] = useState<StoreLocation>('CurrentUser')
   const [activeStore, setActiveStore] = useState<StoreName>('Root')
@@ -41,9 +37,23 @@ export function WinCertStoreInspector(_props?: WinCertStoreInspectorProps) {
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilterType>('all')
   const hasLoadedRef = useRef(false)
   const sessionCacheRef = useRef<Map<string, WinCertEntry[]>>(new Map())
+  const requestIdRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   const fetchStore = useCallback(
     async (store: StoreName, loc: StoreLocation, elevate = false, refresh = false) => {
+      const requestId = ++requestIdRef.current
+      abortControllerRef.current?.abort()
+
       const cacheKey = `${loc}:${store}`
       if (refresh || elevate) {
         sessionCacheRef.current.clear()
@@ -59,6 +69,9 @@ export function WinCertStoreInspector(_props?: WinCertStoreInspectorProps) {
         }
       }
 
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+
       setError('')
       if (!elevate) {
         setNeedsElevation(false)
@@ -71,16 +84,27 @@ export function WinCertStoreInspector(_props?: WinCertStoreInspectorProps) {
 
       try {
         const url = `/api/certstore?store=${store}&location=${loc}${elevate ? '&elevate=true' : ''}${refresh ? '&refresh=true' : ''}`
-        const json = await fetchLocalApiJson<{ data: WinCertEntry[] }>(url)
+        const json = await fetchLocalApiJson<{ data: WinCertEntry[] }>(url, {
+          signal: controller.signal,
+        })
+        if (!isMountedRef.current || requestId !== requestIdRef.current) {
+          return
+        }
         const loaded = json.data ?? []
         sessionCacheRef.current.set(cacheKey, loaded)
         setNeedsElevation(false)
         setCerts(loaded)
       } catch (err: unknown) {
+        if (!isMountedRef.current || requestId !== requestIdRef.current) {
+          return
+        }
         const classified = classifyWinStoreError(err, elevate)
         if (classified.isFallback) {
           const { getWebFallbackCertStore } =
             await import('@/utils/web-fallbacks/cert-store-fallback')
+          if (!isMountedRef.current || requestId !== requestIdRef.current) {
+            return
+          }
           const fallbackCerts = getWebFallbackCertStore(store, loc)
           sessionCacheRef.current.set(cacheKey, fallbackCerts)
           setNeedsElevation(false)
@@ -93,8 +117,10 @@ export function WinCertStoreInspector(_props?: WinCertStoreInspectorProps) {
           setError(classified.errorKeyOrMessage)
         }
       } finally {
-        setLoading(false)
-        setElevating(false)
+        if (isMountedRef.current && requestId === requestIdRef.current) {
+          setLoading(false)
+          setElevating(false)
+        }
       }
     },
     [],
@@ -246,6 +272,8 @@ export function WinCertStoreInspector(_props?: WinCertStoreInspectorProps) {
                 className={`animate-fade-in ${styles.skeletonWrap}`}
                 role="status"
                 aria-live="polite"
+                aria-busy="true"
+                aria-label={t('app.winCertStore.loadingStore', 'Loading certificate store...')}
               >
                 <div className="metric-cards-grid">
                   {SKELETON_IDS.map((id) => (

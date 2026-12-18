@@ -1,12 +1,16 @@
-import type {
-  SimpleTranslateFn,
-  StoreLocation,
-  StoreName,
-  TranslateFn,
-  WinCertEntry,
-} from '@/types'
-import { WebApiUnavailableError } from '@/utils/api-client'
+import type { StoreLocation, StoreName, TranslateFn, WinCertEntry } from '@/types'
+import { isUserCanceledError, isWebFallbackError } from '@/utils/api-client'
+import {
+  base64ToUint8Array,
+  pemToDerBytes,
+  sanitizeFilename,
+  triggerBlobDownload,
+} from '@/utils/file-download'
+import { translateExtensionName } from '@/utils/purpose-formatter'
 import { matchesPreparedSearch, prepareSearchQuery } from '@/utils/text-search'
+import { extractDnDisplayName } from '@/utils/x509-parser'
+
+export { extractDnDisplayName }
 
 export type TimelineFilterType = 'all' | 'valid' | '30days' | 'expired'
 
@@ -76,61 +80,29 @@ export interface ClassifiedStoreError {
   errorKeyOrMessage: string
 }
 
-function invokeTranslate(t: TranslateFn, key: string, defaultValue: string): string {
-  const fn = t as SimpleTranslateFn
-  return fn(key, defaultValue)
-}
-
-export function extractDnDisplayName(dn: string): string {
-  const cnMatch = dn.match(/CN=([^,]+)/)
-  if (cnMatch?.[1]) {
-    return cnMatch[1].trim()
-  }
-  const orgMatch = dn.match(/O=([^,]+)/)
-  if (orgMatch?.[1]) {
-    return orgMatch[1].trim()
-  }
-  return dn
-}
-
 export function sanitizeWinCertFilename(entry: WinCertEntry): string {
   const cnMatch = entry.subject.match(/CN=([^,]+)/)
   const rawBase =
     cnMatch?.[1]?.trim() || entry.serialNumber || entry.thumbprint.slice(0, 10) || 'certificate'
-  const cleaned = rawBase.replace(/[^a-zA-Z0-9_-]/g, '_')
-  return cleaned || 'certificate'
+  return sanitizeFilename(rawBase.replace(/\./g, '_'), 'certificate')
 }
 
 export function decodeWinCertDerBytes(entry: WinCertEntry): Uint8Array<ArrayBuffer> {
-  const b64 = entry.certB64 || entry.pem.replace(/-----[^\n]+-----/g, '').replace(/\s+/g, '')
-  if (!b64) {
-    throw new Error('Empty certificate payload')
+  if (entry.certB64) {
+    return base64ToUint8Array(entry.certB64)
   }
-  const binary = atob(b64)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i)
+  if (entry.pem) {
+    return pemToDerBytes(entry.pem)
   }
-  return bytes
+  throw new Error('Empty certificate payload')
 }
 
 export function triggerWinCertDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  triggerBlobDownload(blob, filename)
 }
 
 export function translateWinExtensionName(name: string, t: TranslateFn): string {
-  const compactKey = `app.winCertStore.extensions.${name.replace(/\s+/g, '')}`
-  const lowerKey = `app.winCertStore.extensions.${name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`
-  const lowerTranslated = invokeTranslate(t, lowerKey, name)
-  return invokeTranslate(t, compactKey, lowerTranslated)
+  return translateExtensionName(name, t)
 }
 
 export function computeCertStoreStats(certs: readonly WinCertEntry[]): WinCertStats {
@@ -203,20 +175,14 @@ export function filterAndSortWinCerts(
 }
 
 export function classifyWinStoreError(err: unknown, elevate: boolean): ClassifiedStoreError {
-  if (
-    err instanceof WebApiUnavailableError ||
-    (typeof err === 'object' &&
-      err !== null &&
-      'isWebFallback' in err &&
-      Boolean((err as { isWebFallback?: unknown }).isWebFallback))
-  ) {
+  if (isWebFallbackError(err)) {
     return { isFallback: true, needsElevation: false, errorKeyOrMessage: '' }
   }
 
   const errorMsg = err instanceof Error ? err.message : String(err)
   const lower = errorMsg.toLowerCase()
 
-  if (lower.includes('canceled by the user') || lower.includes('cancelled by the user')) {
+  if (isUserCanceledError(errorMsg)) {
     return { isFallback: false, needsElevation: false, errorKeyOrMessage: 'userCanceled' }
   }
 

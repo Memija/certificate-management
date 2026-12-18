@@ -93,7 +93,9 @@
       "emptyTitle": "Leere Datenbank",
       "emptyDesc": "In der Variable {{varName}} wurden keine UEFI-Signaturen gefunden.",
       "criticalWarning": "Kritische Warnung",
-      "warning": "Warnung"
+      "warning": "Warnung",
+      "parseUnrecognized": "{{varName}} konnte nicht als EFI-Signaturliste oder X.509-Zertifikat analysiert werden.",
+      "parseFailed": "Fehler beim Analysieren von {{varName}}: {{detail}}"
     },
     "certDetails": {
       "signatureList": "Signaturliste #{{index}}",
@@ -514,7 +516,10 @@
       "sampleAlreadyLoaded": "Diese Beispielkette ist bereits geladen",
       "pathLenConstraint": "Pfadlängenbeschränkung",
       "sampleExpired": "Abgelaufenes Zertifikat",
-      "sampleBadSig": "Ungültige Signatur"
+      "sampleBadSig": "Ungültige Signatur",
+      "signatureMismatchTitle": "Ungültige kryptografische Signatur in der Kette erkannt",
+      "signatureMismatchDesc": "Bei einem oder mehreren Zertifikaten ist die kryptografische Signaturprüfung gegen ihren Aussteller fehlgeschlagen.",
+      "viewMode": "Ansichtsmodus"
     },
     "crl": {
       "eyebrow": "Sperrstatus & RFC 5280",
@@ -723,7 +728,9 @@
       "launchCrlInspector": "CRL-Inspektor öffnen",
       "unsupportedFileType": "Nicht unterstützter Dateityp. Bitte laden Sie eine Zertifikatsdatei hoch (.pem, .cer, .crt, .der).",
       "jsonNotCert": "Die angegebene Datei oder der Inhalt ist JSON, kein X.509-Zertifikat.",
-      "missingPemHeaders": "Bitte geben Sie ein Zertifikat im PEM-Format an, beginnend mit -----BEGIN CERTIFICATE-----."
+      "missingPemHeaders": "Bitte geben Sie ein Zertifikat im PEM-Format an, beginnend mit -----BEGIN CERTIFICATE-----.",
+      "diagnosticPageTitle": "Windows certutil -verify -urlfetch Diagnoseausgabe",
+      "diagnosticLinesCount": "Sperrprüfung • {{count}} Zeilen"
     },
     "ctLog": {
       "eyebrow": "Öffentliche Prüfung & RFC 6962",
@@ -1002,7 +1009,8 @@
           "badge": "RSA 4096",
           "desc": "Passendes 4096-Bit-Zertifikat und privater Schlüssel (vault.internal.sec)"
         }
-      }
+      },
+      "bitMismatch": "{{certBits}} Bit (Zertifikat) vs. {{keyBits}} Bit (Schlüssel)"
     },
     "keyGenerator": {
       "title": "Schlüsselpaar- & CSR- / Selbstsigniert-Generator",

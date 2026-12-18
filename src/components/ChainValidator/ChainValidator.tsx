@@ -35,43 +35,36 @@ const SAMPLE_PRESETS: readonly {
   id: ChainPreset
   labelKey: string
   defaultLabel: string
-  toastLabel: string
 }[] = [
   {
     id: '3-tier-web',
     labelKey: 'app.chain.sample3Tier',
     defaultLabel: '3-Tier Web PKI',
-    toastLabel: '3-Tier Web PKI (Root → Inter → Leaf)',
   },
   {
     id: '4-tier-enterprise',
     labelKey: 'app.chain.sample4Tier',
     defaultLabel: '4-Tier Enterprise PKI',
-    toastLabel: '4-Tier Enterprise (Root → Policy → Issuing → Leaf)',
   },
   {
     id: 'multi-leaf-branch',
     labelKey: 'app.chain.sampleMultiLeaf',
     defaultLabel: 'Multi-Leaf Branch',
-    toastLabel: 'Multi-Leaf Branching Tree',
   },
   {
     id: 'broken-intermediate',
     labelKey: 'app.chain.sampleBroken',
     defaultLabel: 'Broken Chain Warning',
-    toastLabel: 'Broken Chain (Missing Intermediate)',
   },
   {
     id: 'expired-chain',
     labelKey: 'app.chain.sampleExpired',
     defaultLabel: 'Expired Certificate',
-    toastLabel: 'Expired Leaf Certificate Chain',
   },
   {
     id: 'invalid-signature',
     labelKey: 'app.chain.sampleBadSig',
     defaultLabel: 'Invalid Signature',
-    toastLabel: 'Invalid Signature (Tampered Leaf)',
   },
 ]
 
@@ -128,12 +121,15 @@ export function ChainValidator({ onNavigate }: ChainValidatorProps = {}) {
 
   const presetItems = useMemo<SamplePresetItem[]>(
     () =>
-      SAMPLE_PRESETS.map((preset) => ({
-        id: preset.id,
-        label: t(preset.labelKey, preset.defaultLabel),
-        isActive: activePreset === preset.id && certs.length > 0,
-        onSelect: () => loadSample(preset.id, preset.toastLabel),
-      })),
+      SAMPLE_PRESETS.map((preset) => {
+        const label = t(preset.labelKey, preset.defaultLabel)
+        return {
+          id: preset.id,
+          label,
+          isActive: activePreset === preset.id && certs.length > 0,
+          onSelect: () => loadSample(preset.id, label),
+        }
+      }),
     [activePreset, certs.length, loadSample, t],
   )
 
@@ -182,9 +178,14 @@ export function ChainValidator({ onNavigate }: ChainValidatorProps = {}) {
           actions={
             certs.length > 0 ? (
               <>
-                <div className={styles.viewModeToggle}>
+                <div
+                  className={styles.viewModeToggle}
+                  role="group"
+                  aria-label={t('app.chain.viewMode', 'View Mode')}
+                >
                   <button
                     type="button"
+                    aria-pressed={viewMode === 'graph'}
                     className={`btn btn-sm ${viewMode === 'graph' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setViewMode('graph')}
                   >
@@ -193,6 +194,7 @@ export function ChainValidator({ onNavigate }: ChainValidatorProps = {}) {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={viewMode === 'list'}
                     className={`btn btn-sm ${viewMode === 'list' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setViewMode('list')}
                   >

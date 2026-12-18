@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '@/components/shared'
@@ -50,6 +50,8 @@ export function useTrustStoreFiles() {
   const [loadedFiles, setLoadedFiles] = useState<LoadedTrustStoreFile[]>([])
   const [globalLoading, setGlobalLoading] = useState(false)
   const [activeFileId, setActiveFileId] = useState<string | null>(null)
+  const activeJobsRef = useRef(0)
+  const loadingPresetsRef = useRef<Set<string>>(new Set())
 
   const activeFile = useMemo(() => {
     if (loadedFiles.length === 0) {
@@ -66,6 +68,7 @@ export function useTrustStoreFiles() {
       if (files.length === 0) {
         return
       }
+      activeJobsRef.current += 1
       setGlobalLoading(true)
       const newEntries: LoadedTrustStoreFile[] = []
 
@@ -110,11 +113,23 @@ export function useTrustStoreFiles() {
         }
 
         if (newEntries.length > 0) {
-          setLoadedFiles((prev) => [...prev, ...newEntries])
+          setLoadedFiles((prev) => {
+            const deduped = newEntries.filter(
+              (entry) =>
+                !entry.isSample ||
+                !prev.some(
+                  (p) => p.isSample && (p.sampleId === entry.sampleId || p.name === entry.name),
+                ),
+            )
+            return deduped.length > 0 ? [...prev, ...deduped] : prev
+          })
           setActiveFileId(newEntries[newEntries.length - 1].id)
         }
       } finally {
-        setGlobalLoading(false)
+        activeJobsRef.current = Math.max(0, activeJobsRef.current - 1)
+        if (activeJobsRef.current === 0) {
+          setGlobalLoading(false)
+        }
       }
     },
     [t],
@@ -129,6 +144,10 @@ export function useTrustStoreFiles() {
         setActiveFileId(existing.id)
         return
       }
+      if (loadingPresetsRef.current.has(preset.id)) {
+        return
+      }
+      loadingPresetsRef.current.add(preset.id)
       try {
         const file = preset.createFile()
         await processFiles([file], {
@@ -139,6 +158,8 @@ export function useTrustStoreFiles() {
       } catch (err: unknown) {
         console.error('Failed to load sample preset:', err)
         showToast(t('common.error', 'Error'), 'error')
+      } finally {
+        loadingPresetsRef.current.delete(preset.id)
       }
     },
     [loadedFiles, processFiles, showToast, t],
@@ -146,18 +167,16 @@ export function useTrustStoreFiles() {
 
   const removeFile = useCallback(
     (id: string): void => {
-      setLoadedFiles((prev) => {
-        const remaining = prev.filter((f) => f.id !== id)
-        if (activeFile?.id === id) {
-          const removedIndex = prev.findIndex((f) => f.id === id)
-          const nextActive =
-            remaining[removedIndex] ?? remaining[removedIndex - 1] ?? remaining[0] ?? null
-          setActiveFileId(nextActive ? nextActive.id : null)
-        }
-        return remaining
-      })
+      const removedIndex = loadedFiles.findIndex((f) => f.id === id)
+      const remaining = loadedFiles.filter((f) => f.id !== id)
+      setLoadedFiles((prev) => prev.filter((f) => f.id !== id))
+      if (activeFile?.id === id) {
+        const nextActive =
+          remaining[removedIndex] ?? remaining[removedIndex - 1] ?? remaining[0] ?? null
+        setActiveFileId(nextActive ? nextActive.id : null)
+      }
     },
-    [activeFile],
+    [activeFile, loadedFiles],
   )
 
   const clearAllFiles = useCallback((): void => {

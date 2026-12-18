@@ -2,7 +2,10 @@ import type { LucideIcon } from 'lucide-react'
 import { AlertCircle, Award, Clock, Server } from 'lucide-react'
 
 import type { ExpiryDashboardCertEntry, StoreLocation, StoreName } from '@/types'
-import { WebApiUnavailableError } from '@/utils/api-client'
+import { isWebFallbackError } from '@/utils/api-client'
+import { extractDnDisplayName } from '@/utils/x509-parser'
+
+export { isWebFallbackError }
 
 export type SortColumn = 'subject' | 'store' | 'expiry' | 'status'
 
@@ -65,9 +68,7 @@ export const FALLBACK_LOCATIONS: readonly StoreLocation[] = ['CurrentUser', 'Loc
 export const FALLBACK_STORES: readonly StoreName[] = ['My', 'Root', 'CA']
 
 export function extractCertCommonName(subject: string): string {
-  return (
-    subject.match(/CN=([^,]+)/)?.[1]?.trim() || subject.match(/O=([^,]+)/)?.[1]?.trim() || subject
-  )
+  return extractDnDisplayName(subject, subject)
 }
 
 export function getDaysDiff(dateStr: string, nowMs = Date.now()): number {
@@ -140,16 +141,6 @@ export function sortIndexedCerts(
     return sortAsc ? diff : -diff
   })
   return copy.map((item) => item.cert)
-}
-
-export function isWebFallbackError(err: unknown): boolean {
-  if (err instanceof WebApiUnavailableError) {
-    return true
-  }
-  if (err !== null && typeof err === 'object' && 'isWebFallback' in err) {
-    return Boolean((err as { isWebFallback?: unknown }).isWebFallback)
-  }
-  return false
 }
 
 export interface MinimalFallbackCert {

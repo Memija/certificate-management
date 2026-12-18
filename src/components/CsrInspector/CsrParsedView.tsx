@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { ParsedCSR } from '@/types'
 import { formatExtensionValue, formatPurposesList } from '@/utils/purpose-formatter'
 
@@ -48,41 +49,14 @@ export interface CsrErrorCardProps {
 
 function CopyButton({ value }: { value: string }) {
   const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current)
-      }
-    }
-  }, [])
-
-  const handleCopy = (): void => {
-    void navigator.clipboard
-      .writeText(value)
-      .then(() => {
-        setCopied(true)
-        if (timerRef.current !== null) {
-          clearTimeout(timerRef.current)
-        }
-        timerRef.current = setTimeout(() => {
-          setCopied(false)
-          timerRef.current = null
-        }, 1500)
-      })
-      .catch((err: unknown) => {
-        console.error('Clipboard copy failed:', err)
-      })
-  }
+  const { isCopied: copied, copy } = useCopyToClipboard(1500)
 
   const label = t('common.copyToClipboard', 'Copy to clipboard')
 
   return (
     <button
       type="button"
-      onClick={handleCopy}
+      onClick={() => void copy(value)}
       aria-label={label}
       title={label}
       className={`${styles.copyBtn} ${copied ? styles.copyBtnCopied : ''}`}

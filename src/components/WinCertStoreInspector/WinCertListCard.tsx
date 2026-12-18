@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
@@ -12,13 +12,13 @@ import {
   Shield,
 } from 'lucide-react'
 
-import { useToast } from '@/components/shared'
+import { InlineCopyButton, useToast } from '@/components/shared'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { StoreName, WinCertEntry } from '@/types'
 import { formatExpiry, formatExpiryTooltip } from '@/utils/expiry-formatter'
 import { formatExtensionValue, splitPurposes, translatePurpose } from '@/utils/purpose-formatter'
 import { matchesSearch } from '@/utils/text-search'
 
-import { InlineCopyButton } from './InlineCopyButton'
 import {
   decodeWinCertDerBytes,
   extractDnDisplayName,
@@ -44,16 +44,7 @@ export const WinCertListCard = memo(function WinCertListCard({
   const { showToast } = useToast()
   const [expanded, setExpanded] = useState(false)
   const [showPem, setShowPem] = useState(false)
-  const [copiedPem, setCopiedPem] = useState(false)
-  const pemTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (pemTimerRef.current !== null) {
-        clearTimeout(pemTimerRef.current)
-      }
-    }
-  }, [])
+  const { isCopied: copiedPem, copy: copyPem } = useCopyToClipboard(2000)
 
   const downloadPemFile = (): void => {
     if (!entry.pem) {
@@ -85,22 +76,13 @@ export const WinCertListCard = memo(function WinCertListCard({
     if (!entry.pem) {
       return
     }
-    try {
-      await navigator.clipboard.writeText(entry.pem)
-      setCopiedPem(true)
+    const ok = await copyPem(entry.pem)
+    if (ok) {
       showToast(
         t('app.winCertStore.certCard.copiedToast', 'PEM certificate copied to clipboard'),
         'success',
       )
-      if (pemTimerRef.current !== null) {
-        clearTimeout(pemTimerRef.current)
-      }
-      pemTimerRef.current = setTimeout(() => {
-        setCopiedPem(false)
-        pemTimerRef.current = null
-      }, 2000)
-    } catch (err: unknown) {
-      console.error('Clipboard copy failed:', err)
+    } else {
       showToast(t('common.error', 'Error'), 'error')
     }
   }
@@ -132,84 +114,89 @@ export const WinCertListCard = memo(function WinCertListCard({
 
   return (
     <article className={`glass-card ${styles.certCard} ${cardBorderClass}`}>
-      <button
-        type="button"
-        className={styles.certCardToggle}
-        aria-expanded={expanded}
-        onClick={() => setExpanded((prev) => !prev)}
-      >
-        <div className={styles.certCardLeft}>
-          <Shield
-            size={18}
-            className={isExpired ? styles.toneIconDanger : styles.accentIcon}
-            aria-hidden="true"
-          />
-          <div className={styles.certCardTitleWrap}>
-            <h3 className={styles.certCardTitle}>{cn}</h3>
-            {showIssuerHint ? (
-              <div className={styles.issuerHint}>
-                ↳ {t('app.winCertStore.certCard.issuedBy', 'Issued by')}: {issuerCn}
-              </div>
-            ) : (
-              <div
-                className={styles.expiryMeta}
-                title={formatExpiryTooltip(entry.notAfter, t, i18n.language)}
-              >
-                {t('app.winCertStore.certCard.expires', 'Expires')}:{' '}
-                {new Date(entry.notAfter).toLocaleDateString(i18n.language)}{' '}
-                <span className={expiryToneClass}>
-                  ({formatExpiry(entry.notAfter, t, i18n.language)})
+      <h3 className={styles.certCardHeading}>
+        <button
+          type="button"
+          className={styles.certCardToggle}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          <span className={styles.certCardLeft}>
+            <Shield
+              size={18}
+              className={isExpired ? styles.toneIconDanger : styles.accentIcon}
+              aria-hidden="true"
+            />
+            <span className={styles.certCardTitleWrap}>
+              <span className={styles.certCardTitle}>{cn}</span>{' '}
+              {showIssuerHint ? (
+                <span className={styles.issuerHint}>
+                  ↳ {t('app.winCertStore.certCard.issuedBy', 'Issued by')}: {issuerCn}
                 </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.certCardBadges}>
-          {isExpired && (
-            <span className="badge badge-danger">
-              <span className="badge-dot pulse" />
-              {t('app.winCertStore.certCard.expired', 'Expired')}
-            </span>
-          )}
-          {!isExpired && expiringSoon && (
-            <span className="badge badge-warning">
-              <span className="badge-dot" />
-              {t('app.winCertStore.certCard.expiringSoon', 'Expiring Soon')}
-            </span>
-          )}
-          {entry.isRoot && (
-            <span className="badge badge-success">
-              {t('app.winCertStore.certCard.rootCA', 'Root CA')}
-            </span>
-          )}
-          {entry.isIntermediate && (
-            <span className="badge badge-warning">
-              {t('app.winCertStore.certCard.intermediate', 'Intermediate')}
-            </span>
-          )}
-          {!entry.isRoot && !entry.isIntermediate && (
-            <span className="badge badge-purple">{t('app.certDetails.leafCert', 'Leaf')}</span>
-          )}
-          {activeStore === 'CA' && entry.isRoot && (
-            <span
-              className="badge badge-danger"
-              title={t(
-                'app.winCertStore.certCard.misplacedRootDesc',
-                'This self-signed root certificate is physically installed in the Intermediate CAs store.',
+              ) : (
+                <span
+                  className={styles.expiryMeta}
+                  title={formatExpiryTooltip(entry.notAfter, t, i18n.language)}
+                >
+                  {t('app.winCertStore.certCard.expires', 'Expires')}:{' '}
+                  {new Date(entry.notAfter).toLocaleDateString(i18n.language)}{' '}
+                  <span className={expiryToneClass}>
+                    ({formatExpiry(entry.notAfter, t, i18n.language)})
+                  </span>
+                </span>
               )}
-            >
-              <AlertTriangle size={12} aria-hidden="true" />
-              {t('app.winCertStore.certCard.misplacedRoot', 'Misplaced Root')}
             </span>
-          )}
-          {expanded ? (
-            <ChevronUp size={16} aria-hidden="true" />
-          ) : (
-            <ChevronDown size={16} aria-hidden="true" />
-          )}
-        </div>
-      </button>
+          </span>{' '}
+          <span className={styles.certCardBadges}>
+            {isExpired && (
+              <>
+                <span className="badge badge-danger">
+                  <span className="badge-dot pulse" />
+                  {t('app.winCertStore.certCard.expired', 'Expired')}
+                </span>{' '}
+              </>
+            )}
+            {!isExpired && expiringSoon && (
+              <>
+                <span className="badge badge-warning">
+                  <span className="badge-dot" />
+                  {t('app.winCertStore.certCard.expiringSoon', 'Expiring Soon')}
+                </span>{' '}
+              </>
+            )}
+            {entry.isRoot && (
+              <span className="badge badge-success">
+                {t('app.winCertStore.certCard.rootCA', 'Root CA')}
+              </span>
+            )}
+            {entry.isIntermediate && (
+              <span className="badge badge-warning">
+                {t('app.winCertStore.certCard.intermediate', 'Intermediate')}
+              </span>
+            )}
+            {!entry.isRoot && !entry.isIntermediate && (
+              <span className="badge badge-purple">{t('app.certDetails.leafCert', 'Leaf')}</span>
+            )}
+            {activeStore === 'CA' && entry.isRoot && (
+              <span
+                className="badge badge-danger"
+                title={t(
+                  'app.winCertStore.certCard.misplacedRootDesc',
+                  'This self-signed root certificate is physically installed in the Intermediate CAs store.',
+                )}
+              >
+                <AlertTriangle size={12} aria-hidden="true" />
+                {t('app.winCertStore.certCard.misplacedRoot', 'Misplaced Root')}
+              </span>
+            )}
+            {expanded ? (
+              <ChevronUp size={16} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={16} aria-hidden="true" />
+            )}
+          </span>
+        </button>
+      </h3>
 
       {expanded && (
         <div className={styles.cardDetails}>

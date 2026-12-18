@@ -3,7 +3,9 @@
  * and Key Usage extension values.
  */
 
-import type { SimpleTranslateFn, TranslateFn } from '@/types'
+import type { TranslateFn } from '@/types'
+
+import { invokeTranslate } from './i18n-helpers'
 
 const PURPOSE_ALIASES: Record<string, string> = {
   certificatesigning: 'certificatesigning',
@@ -39,9 +41,27 @@ const PURPOSE_ALIASES: Record<string, string> = {
   nonespecified: 'nonespecified',
 }
 
-function invokeTranslate(t: TranslateFn, key: string, defaultValue: string): string {
-  const fn = t as SimpleTranslateFn
-  return fn(key, defaultValue)
+/**
+ * Localizes an X.509 extension display name (and optional OID) using the
+ * `app.winCertStore.extensions.*` dictionary, falling back to the raw name.
+ */
+export function translateExtensionName(name: string, t: TranslateFn, oid?: string): string {
+  const rawName = name || ''
+  const compactKey = `app.winCertStore.extensions.${rawName.replace(/\s+/g, '')}`
+  const lowerKey = `app.winCertStore.extensions.${rawName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`
+  const lowerTranslated = invokeTranslate(t, lowerKey, rawName)
+  const nameTranslated = invokeTranslate(t, compactKey, lowerTranslated)
+  if (nameTranslated && nameTranslated !== rawName) {
+    return nameTranslated
+  }
+  if (oid) {
+    const oidKey = `app.winCertStore.extensions.${oid.replace(/\./g, '_')}`
+    const oidTranslated = invokeTranslate(t, oidKey, '')
+    if (oidTranslated) {
+      return oidTranslated
+    }
+  }
+  return nameTranslated || rawName
 }
 
 function hasNonPrintableChars(value: string): boolean {

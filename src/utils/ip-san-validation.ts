@@ -1,31 +1,16 @@
 import forge from 'node-forge'
 
-import type { CsrTranslateFn, SimpleTranslateFn } from '@/types'
+import type { CsrTranslateFn } from '@/types'
+
+import { translateWithFallback } from './i18n-helpers'
+
+export { translateWithFallback }
 
 const IPV6_REGEX =
   /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/
 
 interface ForgeRsaPrivateKey {
   n?: { bitLength: () => number }
-}
-
-export function translateWithFallback(
-  t: CsrTranslateFn | undefined,
-  key: string,
-  fallback: string,
-  params?: Record<string, string | number>,
-): string {
-  if (t) {
-    const fn = t as SimpleTranslateFn
-    return fn(key, { defaultValue: fallback, ...params })
-  }
-  let msg = fallback
-  if (params) {
-    for (const [k, v] of Object.entries(params)) {
-      msg = msg.replace(new RegExp(`{{${k}}}`, 'g'), String(v))
-    }
-  }
-  return msg
 }
 
 /**

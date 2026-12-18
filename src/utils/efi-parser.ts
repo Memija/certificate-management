@@ -64,8 +64,9 @@ export function parseEfiSignatureLists(buffer: ArrayBuffer): EfiSignatureList[] 
     const signatureSize = view.getUint32(offset + 24, true)
 
     if (
-      signatureListSize === 0 ||
+      signatureListSize < 28 ||
       signatureSize < 16 ||
+      28 + signatureHeaderSize > signatureListSize ||
       offset + signatureListSize > buffer.byteLength
     ) {
       console.warn('Invalid signature list size or end of buffer reached.')

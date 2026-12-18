@@ -1,10 +1,13 @@
 import forge from 'node-forge'
 
 import { SAMPLE_MATCHING_KEY_PEM } from '@/data/key-matcher-samples'
-import type { ParsedCSR, SimpleTranslateFn, TranslateFn } from '@/types'
+import type { ParsedCSR, TranslateFn } from '@/types'
 import { parseCSRFromBytes, parseCSRFromText, SAMPLE_CSR_PEM } from '@/utils/csr-parser'
+import { base64ToUint8Array, triggerBlobDownload } from '@/utils/file-download'
+import { invokeTranslate } from '@/utils/i18n-helpers'
+import { translateExtensionName } from '@/utils/purpose-formatter'
 
-export { SAMPLE_CSR_PEM }
+export { base64ToUint8Array, SAMPLE_CSR_PEM }
 
 export const SAMPLE_CSR_FILENAME = 'sample_request.csr'
 export const SAMPLE_DER_CSR_FILENAME = 'sample_multisan_request.der'
@@ -152,19 +155,6 @@ export function createSampleParsedCsr(sampleId: CsrSampleId = 'standard-pem'): {
   }
 }
 
-function invokeTranslate(
-  t: TranslateFn,
-  key: string,
-  defaultValue: string,
-  options?: Record<string, unknown>,
-): string {
-  const fn = t as SimpleTranslateFn
-  if (options) {
-    return fn(key, defaultValue, options)
-  }
-  return fn(key, defaultValue)
-}
-
 export function isAcceptedCsrFile(file: File): boolean {
   return ACCEPTED_CSR_FILE_PATTERN.test(file.name) || file.type === 'application/x-x509-ca-cert'
 }
@@ -182,10 +172,7 @@ export function translateSubjectFieldLabel(
 }
 
 export function translateCsrExtensionLabel(name: string, t: TranslateFn): string {
-  const compactKey = `app.winCertStore.extensions.${name.replace(/\s+/g, '')}`
-  const lowerKey = `app.winCertStore.extensions.${name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`
-  const lowerTranslated = invokeTranslate(t, lowerKey, name)
-  return invokeTranslate(t, compactKey, lowerTranslated)
+  return translateExtensionName(name, t)
 }
 
 export function formatCsrParseError(error: string, name: string, t: TranslateFn): string {
@@ -223,23 +210,6 @@ export function formatCsrParseError(error: string, name: string, t: TranslateFn)
   })
 }
 
-export function base64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(base64)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i)
-  }
-  return bytes
-}
-
 export function triggerCsrDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  triggerBlobDownload(blob, filename)
 }

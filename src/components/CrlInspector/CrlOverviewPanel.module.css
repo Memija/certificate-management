@@ -99,25 +99,6 @@
   word-break: break-all;
 }
 
-.copyIconBtn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--text-secondary);
-  padding: 0.18rem 0.3rem;
-  border-radius: 4px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.copyIconBtn:hover {
-  color: var(--text-primary);
-}
-
-.copyIconBtnSuccess {
-  color: var(--success-color);
-}
-
 .extensionsHeadingReset {
   margin: 0;
 }

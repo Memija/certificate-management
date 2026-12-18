@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, FileArchive, Key, Shield } from 'lucide-react'
 
@@ -48,6 +48,16 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
 
   const [message, setMessage] = useState<StatusFeedback | null>(null)
   const [error, setError] = useState<StatusFeedback | null>(null)
+  const readSeqRef = useRef(0)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      readSeqRef.current += 1
+    }
+  }, [])
 
   const clearFeedback = useCallback((): void => {
     setError(null)
@@ -74,6 +84,7 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
 
   const handleSelectPemDerPreset = useCallback(
     (preset: PemDerSamplePreset): void => {
+      readSeqRef.current += 1
       try {
         const sampleFile = preset.createFile()
         const sampleContent = preset.getContent()
@@ -101,6 +112,7 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
   )
 
   const handleClearPemDer = useCallback((): void => {
+    readSeqRef.current += 1
     setFile(null)
     setFileContent(null)
     setActivePemDerPreset(null)
@@ -152,8 +164,12 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
         return
       }
 
+      const readSeq = ++readSeqRef.current
       const reader = new FileReader()
       reader.onload = (evt) => {
+        if (!isMountedRef.current || readSeq !== readSeqRef.current) {
+          return
+        }
         const resultBuffer = evt.target?.result
         if (!(resultBuffer instanceof ArrayBuffer)) {
           return
@@ -176,18 +192,21 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
       }
 
       reader.onerror = () => {
+        if (!isMountedRef.current || readSeq !== readSeqRef.current) {
+          return
+        }
         console.error('Failed to read source file:', reader.error)
         setFile(null)
         setFileContent(null)
         setFeedbackError({
           code: 'CONVERSION_FAILED',
-          details: reader.error?.message ?? 'File read error',
+          details: reader.error?.message ?? t('common.error', 'Error'),
         })
       }
 
       reader.readAsArrayBuffer(selectedFile)
     },
-    [clearFeedback, setFeedbackError],
+    [clearFeedback, setFeedbackError, t],
   )
 
   const handlePemDerConvert = useCallback((): void => {
@@ -261,10 +280,15 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
         icon={<FileArchive size={26} />}
       />
 
-      <div className={styles.modeTabs}>
+      <div
+        className={styles.modeTabs}
+        role="group"
+        aria-label={t('app.formatConverter.title', 'Certificate Format Converter & PFX Builder')}
+      >
         <button
           type="button"
           data-mode="pem-der"
+          aria-pressed={mode === 'pem-der'}
           className={`${styles.formatTabBtn} ${
             mode === 'pem-der' ? styles.formatTabPemDerActive : ''
           }`}
@@ -280,6 +304,7 @@ export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProp
         <button
           type="button"
           data-mode="pfx"
+          aria-pressed={mode === 'pfx'}
           className={`${styles.formatTabBtn} ${mode === 'pfx' ? styles.formatTabPfxActive : ''}`}
           onClick={() => {
             setMode('pfx')

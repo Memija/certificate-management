@@ -1,11 +1,10 @@
-import type {
-  EfiSignatureList,
-  ParsedCertificate,
-  SecureBootVarName,
-  SimpleTranslateFn,
-  TranslateFn,
-} from '@/types'
-import { WebApiUnavailableError } from '@/utils/api-client'
+import type { EfiSignatureList, ParsedCertificate, SecureBootVarName, TranslateFn } from '@/types'
+import { isUserCanceledError, isWebFallbackError } from '@/utils/api-client'
+import { base64ToUint8Array } from '@/utils/file-download'
+import { invokeTranslate } from '@/utils/i18n-helpers'
+import { extractDnDisplayName } from '@/utils/x509-parser'
+
+export { isUserCanceledError, isWebFallbackError }
 
 export const SECURE_BOOT_VARS: readonly SecureBootVarName[] = ['db', 'dbx', 'KEK', 'PK'] as const
 
@@ -39,36 +38,18 @@ interface BootHealthAccumulator {
   warnings: string[]
 }
 
-function invokeTranslate(t: TranslateFn, key: string, options?: Record<string, unknown>): string {
-  const fn = t as SimpleTranslateFn
-  return options ? fn(key, options) : fn(key)
-}
-
 export function extractSubjectCn(subject: string): string {
-  const cnMatch = subject.match(/CN=([^,]+)/)
-  if (cnMatch?.[1]) {
-    return cnMatch[1].trim()
-  }
-  const orgMatch = subject.match(/O=([^,]+)/)
-  if (orgMatch?.[1]) {
-    return orgMatch[1].trim()
-  }
-  return subject
+  return extractDnDisplayName(subject, subject)
 }
 
 export function decodeBase64ToArrayBuffer(base64Data: string): ArrayBuffer {
-  const binaryString = atob(base64Data)
-  const len = binaryString.length
-  const bytes = new Uint8Array(len)
-  for (let i = 0; i < len; i += 1) {
-    bytes[i] = binaryString.charCodeAt(i)
-  }
-  return bytes.buffer
+  return base64ToUint8Array(base64Data).buffer
 }
 
 export async function parseSecureBootVariablePayload(
   varName: string,
   base64Data: string | undefined,
+  t?: TranslateFn,
 ): Promise<ParsedVarEntry> {
   if (!base64Data) {
     return { signatureLists: [], rawCert: null, error: '' }
@@ -90,7 +71,14 @@ export async function parseSecureBootVariablePayload(
     return {
       signatureLists: [],
       rawCert: null,
-      error: `Could not parse ${varName} as an EFI Signature List or X.509 certificate.`,
+      error: t
+        ? invokeTranslate(
+            t,
+            'app.secureBoot.parseUnrecognized',
+            'Could not parse {{varName}} as an EFI Signature List or X.509 certificate.',
+            { varName },
+          )
+        : `Could not parse ${varName} as an EFI Signature List or X.509 certificate.`,
     }
   } catch (err: unknown) {
     console.error(`Failed to parse Secure Boot variable ${varName}:`, err)
@@ -98,24 +86,19 @@ export async function parseSecureBootVariablePayload(
     return {
       signatureLists: [],
       rawCert: null,
-      error: `Error parsing ${varName}: ${detail}`,
+      error: t
+        ? invokeTranslate(
+            t,
+            'app.secureBoot.parseFailed',
+            'Error parsing {{varName}}: {{detail}}',
+            {
+              varName,
+              detail,
+            },
+          )
+        : `Error parsing ${varName}: ${detail}`,
     }
   }
-}
-
-export function isWebFallbackError(err: unknown): boolean {
-  if (err instanceof WebApiUnavailableError) {
-    return true
-  }
-  if (typeof err === 'object' && err !== null && 'isWebFallback' in err) {
-    return Boolean((err as { isWebFallback?: unknown }).isWebFallback)
-  }
-  return false
-}
-
-export function isUserCanceledError(message: string): boolean {
-  const normalized = message.toLowerCase()
-  return normalized.includes('canceled by the user') || normalized.includes('cancelled by the user')
 }
 
 function evaluateCertificateHealth(

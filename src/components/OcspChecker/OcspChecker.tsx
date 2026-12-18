@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Activity,
@@ -47,6 +47,25 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
   const [error, setError] = useState('')
   const [result, setResult] = useState<OcspRevocationResult | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const checkSeqRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      checkSeqRef.current += 1
+      abortControllerRef.current?.abort()
+    }
+  }, [])
+
+  const cancelPendingCheck = useCallback(() => {
+    checkSeqRef.current += 1
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    setLoading(false)
+  }, [])
 
   const activePreset = useMemo(
     () => OCSP_SAMPLE_PRESETS.find((p) => p.id === activePresetId) ?? null,
@@ -58,19 +77,30 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
     [certInput, activePreset, t],
   )
 
-  const handleSelectPreset = (preset: OcspSamplePreset): void => {
-    setActivePresetId(preset.id)
-    setCertInput(preset.certificatePem)
-    setError('')
-    setResult(null)
-  }
+  const handleSelectPreset = useCallback(
+    (preset: OcspSamplePreset): void => {
+      cancelPendingCheck()
+      setActivePresetId(preset.id)
+      setCertInput(preset.certificatePem)
+      setError('')
+      setResult(null)
+    },
+    [cancelPendingCheck],
+  )
 
-  const handleClear = (): void => {
+  const handleClear = useCallback((): void => {
+    cancelPendingCheck()
     setCertInput('')
     setActivePresetId(null)
     setError('')
     setResult(null)
-  }
+  }, [cancelPendingCheck])
+
+  const handleClearResult = useCallback((): void => {
+    cancelPendingCheck()
+    setResult(null)
+    setError('')
+  }, [cancelPendingCheck])
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
@@ -78,6 +108,7 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
       return
     }
 
+    cancelPendingCheck()
     setActivePresetId(null)
     setError('')
     setResult(null)
@@ -89,6 +120,9 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
         return
       }
       const buffer = await file.arrayBuffer()
+      if (!isMountedRef.current) {
+        return
+      }
       const parsed = parseUploadedOcspFileBytes(new Uint8Array(buffer), t)
       if (parsed.error) {
         setError(parsed.error)
@@ -96,6 +130,9 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
         setCertInput(parsed.pem)
       }
     } catch (err) {
+      if (!isMountedRef.current) {
+        return
+      }
       console.error('Failed to read uploaded OCSP certificate file:', err)
       setError(
         t('app.ocsp.invalidFile', 'Could not parse uploaded file as PEM or DER X.509 certificate.'),
@@ -105,54 +142,84 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
     }
   }
 
-  const checkRevocation = async (overrideCert?: string): Promise<void> => {
-    const input = overrideCert ?? certInput
-    const validation = validateOcspPemBeforeCheck(input, t)
-    if (validation.error || !validation.certB64) {
-      setError(
-        validation.error ||
-          t(
-            'app.ocsp.invalidPem',
-            'Invalid PEM certificate provided. Please check the certificate formatting.',
-          ),
-      )
-      return
-    }
+  const checkRevocation = useCallback(
+    async (overrideCert?: string): Promise<void> => {
+      const input = overrideCert ?? certInput
+      const validation = validateOcspPemBeforeCheck(input, t)
+      if (validation.error || !validation.certB64) {
+        setError(
+          validation.error ||
+            t(
+              'app.ocsp.invalidPem',
+              'Invalid PEM certificate provided. Please check the certificate formatting.',
+            ),
+        )
+        return
+      }
 
-    setLoading(true)
-    setError('')
-    setResult(null)
+      const seq = ++checkSeqRef.current
+      abortControllerRef.current?.abort()
+      const controller = new AbortController()
+      abortControllerRef.current = controller
 
-    try {
+      setLoading(true)
+      setError('')
+      setResult(null)
+
       try {
-        const json = await fetchLocalApiJson<{ data: OcspRevocationResult }>('/api/ocsp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ certB64: validation.certB64 }),
-        })
-        setResult(json.data)
-      } catch (apiErr: unknown) {
-        if (apiErr instanceof WebApiUnavailableError) {
-          const { verifyOcspClientSide } = await import('@/utils/web-fallbacks/ocsp-ct-fallback')
-          const certMeta = overrideCert
-            ? parseOcspCertInput(overrideCert, activePreset, t)
-            : parsedCert
-          setResult(verifyOcspClientSide(input.trim(), certMeta, activePresetId))
-        } else {
-          throw apiErr
+        try {
+          const json = await fetchLocalApiJson<{ data: OcspRevocationResult }>('/api/ocsp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ certB64: validation.certB64 }),
+            signal: controller.signal,
+          })
+          if (!isMountedRef.current || seq !== checkSeqRef.current) {
+            return
+          }
+          setResult(json.data)
+        } catch (apiErr: unknown) {
+          if (!isMountedRef.current || seq !== checkSeqRef.current) {
+            return
+          }
+          if (apiErr instanceof WebApiUnavailableError) {
+            const { verifyOcspClientSide } = await import('@/utils/web-fallbacks/ocsp-ct-fallback')
+            if (!isMountedRef.current || seq !== checkSeqRef.current) {
+              return
+            }
+            const certMeta = overrideCert
+              ? parseOcspCertInput(overrideCert, activePreset, t)
+              : parsedCert
+            setResult(verifyOcspClientSide(input.trim(), certMeta, activePresetId))
+          } else {
+            throw apiErr
+          }
+        }
+      } catch (err: unknown) {
+        if (!isMountedRef.current || seq !== checkSeqRef.current) {
+          return
+        }
+        console.error('OCSP revocation check failed:', err)
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : t('app.ocsp.checkFailed', 'Failed to check revocation status')
+        setError(msg)
+      } finally {
+        if (isMountedRef.current && seq === checkSeqRef.current) {
+          setLoading(false)
         }
       }
-    } catch (err: unknown) {
-      console.error('OCSP revocation check failed:', err)
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : t('app.ocsp.checkFailed', 'Failed to check revocation status')
-      setError(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
+    },
+    [activePreset, activePresetId, certInput, parsedCert, t],
+  )
+
+  const handleVerifyActivePreset = useCallback(
+    (pem: string) => {
+      void checkRevocation(pem)
+    },
+    [checkRevocation],
+  )
 
   const uploadLabel = t('app.ocsp.uploadBtn', 'Upload .pem / .cer / .crt / .der')
 
@@ -177,7 +244,7 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
         hasResult={Boolean(result)}
         onSelectPreset={handleSelectPreset}
         onClear={handleClear}
-        onVerifyActivePreset={(pem) => void checkRevocation(pem)}
+        onVerifyActivePreset={handleVerifyActivePreset}
       />
 
       <div className={`glass-panel ${styles.inputPanel}`}>
@@ -224,6 +291,7 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
             className={`form-textarea mono ${styles.certTextarea}`}
             value={certInput}
             onChange={(e) => {
+              cancelPendingCheck()
               setCertInput(e.target.value)
               setActivePresetId(null)
               setError('')
@@ -411,7 +479,7 @@ export function OcspChecker({ onNavigate }: OcspCheckerProps = {}) {
         <OcspResultPanel
           result={result}
           activePreset={activePreset}
-          onClearResult={() => setResult(null)}
+          onClearResult={handleClearResult}
         />
       )}
     </div>

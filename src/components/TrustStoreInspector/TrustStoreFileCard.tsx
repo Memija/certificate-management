@@ -89,6 +89,9 @@ export const TrustStoreFileCard = memo(function TrustStoreFileCard({
     hasAttemptedSubmit || hasExitedEmpty || store.warnings.includes('Incorrect password.')
 
   const handleUnlock = (): void => {
+    if (loadedFile.loading) {
+      return
+    }
     setHasAttemptedSubmit(true)
     if (isInputEmpty) {
       return
@@ -204,7 +207,11 @@ export const TrustStoreFileCard = memo(function TrustStoreFileCard({
               {t('app.trustStore.inspector.unlock', 'Unlock')}
             </button>
           </div>
-          {showError && <p className={styles.passwordError}>{errorMessage}</p>}
+          {showError && (
+            <p className={styles.passwordError} role="alert">
+              {errorMessage}
+            </p>
+          )}
         </div>
       </div>
     )

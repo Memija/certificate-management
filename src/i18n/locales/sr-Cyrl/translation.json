@@ -93,7 +93,9 @@
       "emptyTitle": "Празна база података",
       "emptyDesc": "Нису пронађени UEFI потписи у променљивој {{varName}}.",
       "criticalWarning": "Критично упозорење",
-      "warning": "Упозорење"
+      "warning": "Упозорење",
+      "parseUnrecognized": "Није могуће рашчланити {{varName}} као EFI листу потписа или X.509 сертификат.",
+      "parseFailed": "Грешка при рашчлањивању {{varName}}: {{detail}}"
     },
     "certDetails": {
       "signatureList": "Листа потписа #{{index}}",
@@ -518,7 +520,10 @@
       "sampleAlreadyLoaded": "Овај пример ланца је већ учитан",
       "pathLenConstraint": "Ограничење дужине путање",
       "sampleExpired": "Истекли сертификат",
-      "sampleBadSig": "Неважећи потпис"
+      "sampleBadSig": "Неважећи потпис",
+      "signatureMismatchTitle": "Откривен неисправан криптографски потпис у ланцу",
+      "signatureMismatchDesc": "Један или више сертификата није прошло криптографску проверу потписа код свог издаваоца.",
+      "viewMode": "Режим приказа"
     },
     "crl": {
       "eyebrow": "Статус опозива и RFC 5280",
@@ -727,7 +732,9 @@
       "launchCrlInspector": "Отвори CRL Инспектор",
       "unsupportedFileType": "Неподржан тип датотеке. Молимо учитајте сертификат (.pem, .cer, .crt, .der).",
       "jsonNotCert": "Учитана датотека или садржај је JSON, а не X.509 сертификат.",
-      "missingPemHeaders": "Молимо унесите сертификат у PEM формату који почиње са -----BEGIN CERTIFICATE-----."
+      "missingPemHeaders": "Молимо унесите сертификат у PEM формату који почиње са -----BEGIN CERTIFICATE-----.",
+      "diagnosticPageTitle": "Windows certutil -verify -urlfetch дијагностички излаз",
+      "diagnosticLinesCount": "Провера опозива • {{count}} линија"
     },
     "ctLog": {
       "eyebrow": "Јавна Ревизија & RFC 6962",
@@ -1006,7 +1013,8 @@
           "badge": "RSA 4096",
           "desc": "Одговарајући 4096-битни сертификат и приватни кључ (vault.internal.sec)"
         }
-      }
+      },
+      "bitMismatch": "{{certBits}} бита (Сертификат) наспрам {{keyBits}} бита (Кључ)"
     },
     "keyGenerator": {
       "title": "Генератор Парова Кључева & CSR / Самопотписаних Сертификата",

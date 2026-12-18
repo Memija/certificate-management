@@ -1,6 +1,6 @@
 import forge from 'node-forge'
 
-import type { CertExtension, ParsedCertificate } from '@/types'
+import type { CertExtension, CsrValidationSubject, ParsedCertificate } from '@/types'
 
 const forgeOids = forge.pki.oids as Record<string, string>
 
@@ -45,7 +45,7 @@ export function uint8ToBinaryString(bytes: Uint8Array, startOffset = 0): string 
   return parts.join('')
 }
 
-function formatColonFingerprint(hex: string): string {
+export function formatColonFingerprint(hex: string): string {
   return (
     hex
       .match(/.{1,2}/g)
@@ -220,6 +220,56 @@ export function parseX509FromForgeCert(forgeCert: forge.pki.Certificate): Parsed
 }
 
 export function extractSubjectCn(cert: ParsedCertificate): string {
-  const match = cert.subject.match(/CN=([^,]+)/)
-  return match ? match[1].trim() : cert.subject
+  return extractDnDisplayName(cert.subject, cert.subject)
+}
+
+export function extractDnDisplayName(dn: string, fallback = ''): string {
+  if (!dn) {
+    return fallback
+  }
+  const cnMatch = dn.match(/CN=([^,]+)/i)
+  if (cnMatch?.[1]?.trim()) {
+    return cnMatch[1].trim()
+  }
+  const orgMatch = dn.match(/O=([^,]+)/i)
+  if (orgMatch?.[1]?.trim()) {
+    return orgMatch[1].trim()
+  }
+  return fallback || dn
+}
+
+export function buildSubjectAttributes(
+  subject: CsrValidationSubject,
+): forge.pki.CertificateField[] {
+  const attrs: forge.pki.CertificateField[] = []
+  const cn = subject.cn.trim()
+  const country = (subject.country || '').trim().toUpperCase()
+  const state = (subject.state || '').trim()
+  const locality = (subject.locality || '').trim()
+  const org = (subject.org || '').trim()
+  const ou = (subject.ou || '').trim()
+  const email = (subject.email || '').trim()
+
+  if (cn) {
+    attrs.push({ name: 'commonName', value: cn })
+  }
+  if (country) {
+    attrs.push({ name: 'countryName', value: country })
+  }
+  if (state) {
+    attrs.push({ name: 'stateOrProvinceName', value: state })
+  }
+  if (locality) {
+    attrs.push({ name: 'localityName', value: locality })
+  }
+  if (org) {
+    attrs.push({ name: 'organizationName', value: org })
+  }
+  if (ou) {
+    attrs.push({ name: 'organizationalUnitName', value: ou })
+  }
+  if (email) {
+    attrs.push({ name: 'emailAddress', value: email })
+  }
+  return attrs
 }

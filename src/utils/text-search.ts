@@ -236,8 +236,6 @@ export function stripDiacritics(text: string): string {
     .replace(/DŽ/g, 'DZ')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
 }
 
 function getNormalizedEntry(text: string): NormalizedEntry {

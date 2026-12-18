@@ -130,6 +130,7 @@ export const TlsChainStepper = memo(function TlsChainStepper({
             <React.Fragment key={`${cert.fingerprint256 || cert.serialNumber}-${idx}`}>
               <button
                 type="button"
+                aria-current={activeCertIdx === idx ? 'step' : undefined}
                 className={`${styles.chainFlowStep} ${styles[`step_${role}`]} ${validity.isExpired ? styles.stepExpired : ''} ${activeCertIdx === idx ? styles.stepActive : ''}`}
                 onClick={() => onSelectCert(idx)}
                 title={t('app.tlsScanner.inspectCertTitle', {

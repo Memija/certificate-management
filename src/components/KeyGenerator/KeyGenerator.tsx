@@ -1,17 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Check, FileKey, RefreshCw, Zap } from 'lucide-react'
 
 import { CountryCodeAutocomplete, ModuleHeader, useToast } from '@/components/shared'
 import { getCountryName, isValidCountryCode } from '@/data/country-codes'
-import { useAppStore } from '@/store'
 import type { AppMode } from '@/types'
-import {
-  isOnlyPlaceholderSubject,
-  isPlaceholderValue,
-  PLACEHOLDER_CN_LIST,
-  validateCsr,
-} from '@/utils/csr-validation'
+import { isOnlyPlaceholderSubject, isPlaceholderValue, validateCsr } from '@/utils/csr-validation'
 
 import {
   generateKeyPairAndOutput,
@@ -86,16 +80,19 @@ function SubjectTextField({
   )
 }
 
-function isCnPlaceholder(val: string): boolean {
-  const clean = val.trim().toLowerCase()
-  return clean.length > 0 && PLACEHOLDER_CN_LIST.includes(clean)
-}
-
-export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
+export function KeyGenerator(_props?: KeyGeneratorProps) {
   const { t, i18n } = useTranslation()
   const { showToast } = useToast()
-  const storeSetMode = useAppStore((s) => s.setMode)
-  void (onNavigate ?? storeSetMode)
+  const generationSeqRef = useRef(0)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      generationSeqRef.current += 1
+    }
+  }, [])
 
   const [cn, setCn] = useState('')
   const [org, setOrg] = useState('')
@@ -112,23 +109,27 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
   const [generatedOutput, setGeneratedOutput] = useState('')
   const [error, setError] = useState('')
 
-  const handleSelectPreset = (preset: KeyGeneratorPreset): void => {
-    if (activePreset === preset.id) {
-      return
-    }
-    setActivePreset(preset.id)
-    setCn(preset.cn)
-    setOrg(preset.org)
-    setOu(preset.ou)
-    setLocality(preset.locality)
-    setState(preset.state)
-    setCountry(preset.country)
-    setKeySize(preset.keySize)
-    setOutputType(preset.outputType)
-    setGeneratedKey('')
-    setGeneratedOutput('')
-    setError('')
-  }
+  const handleSelectPreset = useCallback(
+    (preset: KeyGeneratorPreset): void => {
+      if (generating || activePreset === preset.id) {
+        return
+      }
+      generationSeqRef.current += 1
+      setActivePreset(preset.id)
+      setCn(preset.cn)
+      setOrg(preset.org)
+      setOu(preset.ou)
+      setLocality(preset.locality)
+      setState(preset.state)
+      setCountry(preset.country)
+      setKeySize(preset.keySize)
+      setOutputType(preset.outputType)
+      setGeneratedKey('')
+      setGeneratedOutput('')
+      setError('')
+    },
+    [activePreset, generating],
+  )
 
   const clearErrorAndSet =
     (setter: (val: string) => void) =>
@@ -166,6 +167,8 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
       return
     }
 
+    const seq = ++generationSeqRef.current
+    const targetOutputType = outputType
     setGenerating(true)
 
     void (async () => {
@@ -173,17 +176,23 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
         const bundle = await generateKeyPairAndOutput(
           { cn, org, ou, locality, state, country },
           keySize,
-          outputType,
+          targetOutputType,
         )
+        if (!isMountedRef.current || seq !== generationSeqRef.current) {
+          return
+        }
         setGeneratedKey(bundle.privateKeyPem)
         setGeneratedOutput(bundle.outputPem)
         showToast(
-          outputType === 'csr'
+          targetOutputType === 'csr'
             ? t('app.keyGenerator.successToastCsr', 'Generated RSA Key Pair & CSR')
             : t('app.keyGenerator.successToastCert', 'Generated RSA Key Pair & Certificate'),
           'success',
         )
       } catch (err: unknown) {
+        if (!isMountedRef.current || seq !== generationSeqRef.current) {
+          return
+        }
         const errMsg = err instanceof Error ? err.message : String(err)
         console.error('Key generation failed:', err)
         const failMsg = t('app.keyGenerator.failedToGenerate', {
@@ -197,13 +206,15 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
         setError(failMsg)
         showToast(toastFailMsg, 'error')
       } finally {
-        setGenerating(false)
+        if (isMountedRef.current && seq === generationSeqRef.current) {
+          setGenerating(false)
+        }
       }
     })()
   }
 
   const safeName = cn.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'certificate'
-  const hasCnPlaceholder = isCnPlaceholder(cn)
+  const hasCnPlaceholder = isPlaceholderValue('cn', cn)
   const hasLocPlaceholder = isPlaceholderValue('locality', locality)
   const hasOrgPlaceholder = isPlaceholderValue('org', org)
   const hasOuPlaceholder = isPlaceholderValue('ou', ou)
@@ -420,6 +431,7 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
                 <select
                   id="keygen-key-size"
                   value={keySize}
+                  disabled={generating}
                   onChange={(e) => {
                     setKeySize(Number(e.target.value))
                     setActivePreset(null)
@@ -442,7 +454,9 @@ export function KeyGenerator({ onNavigate }: KeyGeneratorProps = {}) {
                 <select
                   id="keygen-output-type"
                   value={outputType}
+                  disabled={generating}
                   onChange={(e) => {
+                    generationSeqRef.current += 1
                     setOutputType(e.target.value === 'self-signed' ? 'self-signed' : 'csr')
                     setActivePreset(null)
                     setGeneratedKey('')

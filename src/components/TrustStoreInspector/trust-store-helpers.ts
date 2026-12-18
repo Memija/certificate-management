@@ -4,11 +4,12 @@ import { AlertTriangle, Archive, FileKey, FileText, Lock, Shield, ShieldCheck } 
 import type {
   AppMode,
   ParsedTrustStore,
-  SimpleTranslateFn,
   TranslateFn,
   TrustStoreEntry,
   TrustStoreFormat,
 } from '@/types'
+import { downloadTextFile, sanitizeFilename } from '@/utils/file-download'
+import { invokeTranslate } from '@/utils/i18n-helpers'
 
 export type { TrustStoreSamplePreset } from './trust-store-samples'
 export {
@@ -152,16 +153,6 @@ const STATIC_WARNINGS: Record<string, [string, string]> = {
   'Incorrect password.': ['app.trustStore.inspector.incorrectPassword', 'Incorrect password.'],
 }
 
-function invokeTranslate(
-  t: TranslateFn,
-  key: string,
-  defaultValue: string,
-  options?: Record<string, unknown>,
-): string {
-  const fn = t as SimpleTranslateFn
-  return options ? fn(key, defaultValue, options) : fn(key, defaultValue)
-}
-
 export function localizeTrustStoreWarning(
   warning: string,
   format: TrustStoreFormat,
@@ -255,17 +246,8 @@ export function localizeTrustStoreWarning(
 }
 
 export function downloadPrivateKeyFile(privateKeyPem: string, alias: string): string {
-  const safeBase = alias.replace(/[^a-zA-Z0-9_-]/g, '_') || 'private_key'
+  const safeBase = sanitizeFilename(alias.replace(/\./g, '_'), 'private_key')
   const filename = `${safeBase}.key`
-  const blob = new Blob([privateKeyPem], { type: 'application/x-pem-file' })
-  const url = URL.createObjectURL(blob)
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  downloadTextFile(privateKeyPem, filename, 'application/x-pem-file')
   return filename
 }

@@ -35,8 +35,6 @@ export function useCrlFiles() {
     return ids
   }, [loadedCrls])
 
-  const hasSample = loadedSampleIds.has('active-pem')
-
   const processFiles = useCallback(
     async (files: File[] | FileList): Promise<void> => {
       const fileList = Array.from(files)
@@ -74,7 +72,13 @@ export function useCrlFiles() {
       }
 
       if (newItems.length > 0) {
-        setLoadedCrls((prev) => [...prev, ...newItems])
+        setLoadedCrls((prev) => {
+          const existingFingerprints = new Set(prev.map((c) => c.crl.fingerprintSha256))
+          const uniqueNew = newItems.filter(
+            (item) => !existingFingerprints.has(item.crl.fingerprintSha256),
+          )
+          return uniqueNew.length > 0 ? [...prev, ...uniqueNew] : prev
+        })
       }
       if (lastAddedId) {
         setActiveCrlId(lastAddedId)
@@ -111,17 +115,15 @@ export function useCrlFiles() {
 
   const removeCrl = useCallback(
     (id: string): void => {
-      setLoadedCrls((prev) => {
-        const remaining = prev.filter((c) => c.id !== id)
-        if (activeItem?.id === id) {
-          const removedIdx = prev.findIndex((c) => c.id === id)
-          const next = remaining[removedIdx] ?? remaining[removedIdx - 1] ?? remaining[0] ?? null
-          setActiveCrlId(next ? next.id : null)
-        }
-        return remaining
-      })
+      const removedIdx = loadedCrls.findIndex((c) => c.id === id)
+      const remaining = loadedCrls.filter((c) => c.id !== id)
+      setLoadedCrls((prev) => prev.filter((c) => c.id !== id))
+      if (activeItem?.id === id) {
+        const next = remaining[removedIdx] ?? remaining[removedIdx - 1] ?? remaining[0] ?? null
+        setActiveCrlId(next ? next.id : null)
+      }
     },
-    [activeItem],
+    [activeItem, loadedCrls],
   )
 
   const clearAll = useCallback((): void => {
@@ -162,7 +164,6 @@ export function useCrlFiles() {
   return {
     loadedCrls,
     activeItem,
-    hasSample,
     loadedSampleIds,
     errorInfo,
     setErrorInfo,

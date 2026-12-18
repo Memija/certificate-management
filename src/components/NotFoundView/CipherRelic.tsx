@@ -80,6 +80,9 @@ export const CipherRelic = memo(function CipherRelic({ isLocked = false }: Ciphe
       if (!box || box.width === 0 || box.height === 0) {
         return
       }
+      if (window.innerWidth <= 0 || window.innerHeight <= 0) {
+        return
+      }
       const cx = box.left + box.width / 2
       const cy = box.top + box.height * 0.42
       targetX = Math.max(-1, Math.min(1, (event.clientX - cx) / (window.innerWidth * 0.45)))

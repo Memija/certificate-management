@@ -4,6 +4,7 @@ import type { ParsedCSR, SimpleTranslateFn, TranslateFn } from '@/types'
 import { parseCSRFromText } from '@/utils/csr-parser'
 import { isValidIpv4, isValidIpv6 } from '@/utils/csr-validation'
 import { generateRsaKeyPairAsync } from '@/utils/rsa-key-generator'
+import { buildSubjectAttributes } from '@/utils/x509-parser'
 
 export type CsrKeyMode = 'generate' | 'existing'
 
@@ -151,32 +152,6 @@ export function extractInitialEditorState(csr: ParsedCSR): InitialCsrEditorState
   }
 }
 
-function buildSubjectAttributes(subject: CsrEditorSubjectValues): forge.pki.CertificateField[] {
-  const attrs: forge.pki.CertificateField[] = []
-  if (subject.cn.trim()) {
-    attrs.push({ name: 'commonName', value: subject.cn.trim() })
-  }
-  if (subject.country.trim()) {
-    attrs.push({ name: 'countryName', value: subject.country.trim().toUpperCase() })
-  }
-  if (subject.state.trim()) {
-    attrs.push({ name: 'stateOrProvinceName', value: subject.state.trim() })
-  }
-  if (subject.locality.trim()) {
-    attrs.push({ name: 'localityName', value: subject.locality.trim() })
-  }
-  if (subject.org.trim()) {
-    attrs.push({ name: 'organizationName', value: subject.org.trim() })
-  }
-  if (subject.ou.trim()) {
-    attrs.push({ name: 'organizationalUnitName', value: subject.ou.trim() })
-  }
-  if (subject.email.trim()) {
-    attrs.push({ name: 'emailAddress', value: subject.email.trim() })
-  }
-  return attrs
-}
-
 function buildRequestedExtensions(
   sans: string,
   keyUsages: CsrKeyUsages,
@@ -191,7 +166,7 @@ function buildRequestedExtensions(
 
   if (sanItems.length > 0) {
     const altNames = sanItems.map((item) => {
-      if (item.startsWith('http://') || item.startsWith('https://')) {
+      if (item.startsWith('http://') || item.startsWith('https://') || item.startsWith('urn:')) {
         return { type: 6, value: item }
       }
       if (isValidIpv4(item) || isValidIpv6(item)) {

@@ -33,6 +33,46 @@ interface VisualTreeNodeProps {
   onInspectNode: (node: ChainNode) => void
 }
 
+function NodeStatusBadge({
+  expired,
+  signatureVerified,
+}: {
+  expired: boolean
+  signatureVerified: boolean | null
+}) {
+  const { t } = useTranslation()
+  if (expired) {
+    return (
+      <span className="badge badge-danger">
+        <span className="badge-dot pulse" />
+        <span>{t('app.certDetails.expired', 'Expired')}</span>
+      </span>
+    )
+  }
+  if (signatureVerified === true) {
+    return (
+      <span className="badge badge-success">
+        <CheckCircle size={11} aria-hidden="true" />
+        <span>{t('app.chain.valid', 'Valid')}</span>
+      </span>
+    )
+  }
+  if (signatureVerified === false) {
+    return (
+      <span className="badge badge-danger">
+        <XCircle size={11} aria-hidden="true" />
+        <span>{t('app.chain.badSig', 'Bad Sig')}</span>
+      </span>
+    )
+  }
+  return (
+    <span className="badge badge-warning">
+      <AlertTriangle size={11} aria-hidden="true" />
+      <span>{t('app.chain.missingParent', 'Missing Parent')}</span>
+    </span>
+  )
+}
+
 const VisualTreeNode = memo(function VisualTreeNode({
   node,
   selectedId,
@@ -74,27 +114,7 @@ const VisualTreeNode = memo(function VisualTreeNode({
             <span>{roleLabel}</span>
           </span>
 
-          {expired ? (
-            <span className="badge badge-danger">
-              <span className="badge-dot pulse" />
-              <span>{t('app.certDetails.expired', 'Expired')}</span>
-            </span>
-          ) : node.signatureVerified === true ? (
-            <span className="badge badge-success">
-              <CheckCircle size={11} aria-hidden="true" />
-              <span>{t('app.chain.valid', 'Valid')}</span>
-            </span>
-          ) : node.signatureVerified === false ? (
-            <span className="badge badge-danger">
-              <XCircle size={11} aria-hidden="true" />
-              <span>{t('app.chain.badSig', 'Bad Sig')}</span>
-            </span>
-          ) : (
-            <span className="badge badge-warning">
-              <AlertTriangle size={11} aria-hidden="true" />
-              <span>{t('app.chain.missingParent', 'Missing Parent')}</span>
-            </span>
-          )}
+          <NodeStatusBadge expired={expired} signatureVerified={node.signatureVerified} />
         </div>
 
         <button
@@ -209,13 +229,7 @@ export const ChainHierarchyTree = memo(function ChainHierarchyTree({
                       {t('app.chain.intermediateLeaf', 'Intermediate / Leaf')}
                     </span>
                   )}
-                  {expired ? (
-                    <span className="badge badge-danger">
-                      {t('app.certDetails.expired', 'Expired')}
-                    </span>
-                  ) : (
-                    <span className="badge badge-success">{t('app.chain.valid', 'Valid')}</span>
-                  )}
+                  <NodeStatusBadge expired={expired} signatureVerified={node.signatureVerified} />
                 </div>
                 <button
                   type="button"

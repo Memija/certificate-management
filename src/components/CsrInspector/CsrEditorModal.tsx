@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Key, RefreshCw, Shield, X } from 'lucide-react'
 
@@ -45,6 +45,21 @@ function CsrEditorDialogContent({
   const [fieldErrors, setFieldErrors] = useState<CsrFieldErrors>({})
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState('')
+  const isMountedRef = useRef(true)
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    dialogRef.current?.focus()
+    return () => {
+      isMountedRef.current = false
+      document.body.style.overflow = prevOverflow
+      previouslyFocused?.focus?.()
+    }
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -141,14 +156,22 @@ function CsrEditorDialogContent({
           initialName,
           t,
         })
+        if (!isMountedRef.current) {
+          return
+        }
         onSave(result.parsedCsr, result.fileName, result.generatedPrivateKeyPem)
         onClose()
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Error creating CSR'
+        if (!isMountedRef.current) {
+          return
+        }
+        const msg = err instanceof Error && err.message ? err.message : t('common.error', 'Error')
         console.error('Failed to re-sign CSR:', err)
         setError(msg)
       } finally {
-        setGenerating(false)
+        if (isMountedRef.current) {
+          setGenerating(false)
+        }
       }
     })()
   }
@@ -164,6 +187,8 @@ function CsrEditorDialogContent({
   return (
     <div className={styles.backdrop} role="presentation" onClick={handleBackdropClick}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"

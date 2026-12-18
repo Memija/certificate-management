@@ -185,7 +185,7 @@ export function TrustStoreInspector({ onNavigate }: TrustStoreInspectorProps = {
         </div>
 
         {globalLoading && (
-          <div className={styles.loadingRow}>
+          <div className={styles.loadingRow} role="status" aria-live="polite">
             <RefreshCw size={18} className="spin" aria-hidden="true" />
             <span>{t('app.trustStore.inspector.parsingFiles', 'Parsing file(s)…')}</span>
           </div>
@@ -221,6 +221,7 @@ export function TrustStoreInspector({ onNavigate }: TrustStoreInspectorProps = {
                     <button
                       type="button"
                       className={styles.fileTabSelectBtn}
+                      aria-pressed={isActive}
                       onClick={() => setActiveFileId(lf.id)}
                       title={lf.name}
                     >

@@ -93,7 +93,9 @@
       "emptyTitle": "Basis Data Kosong",
       "emptyDesc": "Tidak ditemukan tanda tangan UEFI dalam variabel {{varName}}.",
       "criticalWarning": "Peringatan Kritis",
-      "warning": "Peringatan"
+      "warning": "Peringatan",
+      "parseUnrecognized": "Tidak dapat mengurai {{varName}} sebagai Daftar Tanda Tangan EFI atau sertifikat X.509.",
+      "parseFailed": "Kesalahan saat mengurai {{varName}}: {{detail}}"
     },
     "certDetails": {
       "signatureList": "Daftar Tanda Tangan #{{index}}",
@@ -514,7 +516,10 @@
       "sampleAlreadyLoaded": "Contoh rantai ini sudah dimuat",
       "pathLenConstraint": "Batasan Panjang Jalur",
       "sampleExpired": "Sertifikat Kedaluwarsa",
-      "sampleBadSig": "Tanda Tangan Tidak Valid"
+      "sampleBadSig": "Tanda Tangan Tidak Valid",
+      "signatureMismatchTitle": "Tanda Tangan Kriptografi Tidak Valid Terdeteksi dalam Rantai",
+      "signatureMismatchDesc": "Satu atau beberapa sertifikat gagal dalam verifikasi tanda tangan kriptografi terhadap penerbitnya.",
+      "viewMode": "Mode Tampilan"
     },
     "crl": {
       "eyebrow": "Status Pencabutan & RFC 5280",
@@ -723,7 +728,9 @@
       "launchCrlInspector": "Buka Pemeriksa CRL",
       "unsupportedFileType": "Jenis file tidak didukung. Harap unggah file sertifikat (.pem, .cer, .crt, .der).",
       "jsonNotCert": "File atau konten yang diberikan adalah JSON, bukan sertifikat X.509.",
-      "missingPemHeaders": "Harap berikan sertifikat dalam format PEM yang dimulai dengan -----BEGIN CERTIFICATE-----."
+      "missingPemHeaders": "Harap berikan sertifikat dalam format PEM yang dimulai dengan -----BEGIN CERTIFICATE-----.",
+      "diagnosticPageTitle": "Output Diagnostik Windows certutil -verify -urlfetch",
+      "diagnosticLinesCount": "Pemeriksaan Pencabutan • {{count}} baris"
     },
     "ctLog": {
       "eyebrow": "Audit Publik & RFC 6962",
@@ -1002,7 +1009,8 @@
           "badge": "RSA 4096",
           "desc": "Sertifikat dan Kunci Privat 4096-bit yang cocok (vault.internal.sec)"
         }
-      }
+      },
+      "bitMismatch": "{{certBits}} bit (Sertifikat) vs {{keyBits}} bit (Kunci)"
     },
     "keyGenerator": {
       "title": "Pembuat Pasangan Kunci & CSR / Sertifikat Self-Signed",

@@ -32,7 +32,7 @@ const SignatureItem = memo(function SignatureItem({ signature }: SignatureItemPr
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
-        <div className={styles.signatureLeft}>
+        <span className={styles.signatureLeft}>
           <Shield
             size={20}
             className={cert ? styles.certShieldIcon : styles.hashShieldIcon}
@@ -42,7 +42,7 @@ const SignatureItem = memo(function SignatureItem({ signature }: SignatureItemPr
             {cert
               ? t('app.certDetails.rawX509', 'Raw X.509 Certificate')
               : t('app.certDetails.unknownSignatureType', 'Hash / Binary Signature')}
-          </span>
+          </span>{' '}
           {cert !== undefined && (
             <span className={styles.signatureSubject}>{extractSubjectCn(cert.subject)}</span>
           )}
@@ -50,9 +50,9 @@ const SignatureItem = memo(function SignatureItem({ signature }: SignatureItemPr
             <span className={`mono ${styles.signatureSubject}`}>
               {signature.hashData?.slice(0, 16)}…
             </span>
-          )}
+          )}{' '}
           {cert !== undefined && (
-            <div className={styles.badgeRow}>
+            <span className={styles.badgeRow}>
               {cert.isRoot && (
                 <span className="badge badge-success">
                   <span className="badge-dot" />
@@ -77,9 +77,9 @@ const SignatureItem = memo(function SignatureItem({ signature }: SignatureItemPr
                   {t('app.certDetails.expired', 'Expired')}
                 </span>
               )}
-            </div>
+            </span>
           )}
-        </div>
+        </span>
         <span className={styles.chevronWrap} aria-hidden="true">
           {expanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
         </span>

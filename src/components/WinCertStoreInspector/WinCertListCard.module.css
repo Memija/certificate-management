@@ -16,6 +16,13 @@
   border-left: 3px solid var(--danger-color);
 }
 
+.certCardHeading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
 .certCardToggle {
   width: 100%;
   display: flex;
@@ -56,11 +63,13 @@
 }
 
 .certCardTitleWrap {
+  display: block;
   overflow: hidden;
   min-width: 0;
 }
 
 .certCardTitle {
+  display: block;
   margin: 0;
   font-weight: 600;
   color: var(--text-primary);
@@ -71,12 +80,14 @@
 }
 
 .issuerHint {
+  display: block;
   font-size: 0.75rem;
   color: var(--text-accent);
   margin-top: 2px;
 }
 
 .expiryMeta {
+  display: block;
   font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 2px;
@@ -106,22 +117,6 @@
   margin-top: 1rem;
   border-top: 1px solid var(--glass-border);
   padding-top: 1rem;
-}
-
-.inlineCopyBtn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--text-secondary);
-  padding: 2px 4px;
-  border-radius: 4px;
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-}
-
-.inlineCopyBtnCopied {
-  color: var(--success-color);
 }
 
 .purposeList {

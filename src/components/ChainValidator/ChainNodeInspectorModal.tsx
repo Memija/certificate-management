@@ -210,6 +210,7 @@ export const ChainNodeInspectorModal = memo(function ChainNodeInspectorModal({
                 <button
                   key={n.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => onSelectNode(n)}
                   className={`${styles.modalTabBtn} ${isActive ? styles.modalTabBtnActive : ''}`}
                   title={n.cert.subject}
@@ -223,7 +224,7 @@ export const ChainNodeInspectorModal = memo(function ChainNodeInspectorModal({
         )}
 
         <ChainRelationshipCard node={node} onSelectNode={onSelectNode} />
-        <CertificateDetails cert={c} />
+        <CertificateDetails key={node.id} cert={c} />
       </div>
     </div>
   )

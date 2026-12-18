@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import { useToast } from '@/components/shared'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { CtEntry } from '@/types'
 import { formatExpiry, formatExpiryTooltip } from '@/utils/expiry-formatter'
 
@@ -54,31 +55,12 @@ export function CtLogResultsTable({
 }: CtLogResultsTableProps) {
   const { t, i18n } = useTranslation()
   const { showToast } = useToast()
-  const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { copiedKey, copy } = useCopyToClipboard(1800)
   const deferredFilterQuery = useDeferredValue(filterQuery)
 
-  useEffect(() => {
-    return () => {
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-    }
-  }, [])
-
   const handleCopy = async (text: string, key: string): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopiedKey(key)
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-      copiedTimerRef.current = setTimeout(() => {
-        setCopiedKey(null)
-        copiedTimerRef.current = null
-      }, 1800)
-    } catch (err: unknown) {
-      console.error('Clipboard copy failed:', err)
+    const ok = await copy(text, key)
+    if (!ok) {
       showToast(t('common.error', 'Error'), 'error')
     }
   }
@@ -179,9 +161,14 @@ export function CtLogResultsTable({
         </div>
 
         <div className={styles.filterControls}>
-          <div className="segmented-tabs-group">
+          <div
+            className="segmented-tabs-group"
+            role="group"
+            aria-label={t('app.ctLog.filterAll', 'All')}
+          >
             <button
               type="button"
+              aria-pressed={filterStatus === 'all'}
               className={`segmented-tab-btn ${filterStatus === 'all' ? 'active' : ''}`}
               onClick={() => onFilterStatusChange('all')}
             >
@@ -190,6 +177,7 @@ export function CtLogResultsTable({
             </button>
             <button
               type="button"
+              aria-pressed={filterStatus === 'valid'}
               className={`segmented-tab-btn ${
                 filterStatus === 'valid' ? `active ${styles.tabAccentValid}` : ''
               }`}
@@ -200,6 +188,7 @@ export function CtLogResultsTable({
             </button>
             <button
               type="button"
+              aria-pressed={filterStatus === 'expired'}
               className={`segmented-tab-btn ${
                 filterStatus === 'expired' ? `active ${styles.tabAccentExpired}` : ''
               }`}
@@ -292,7 +281,7 @@ export function CtLogResultsTable({
                       </span>
 
                       <a
-                        href={`https://crt.sh/?id=${entry.id}`}
+                        href={`https://crt.sh/?id=${encodeURIComponent(String(entry.id))}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`badge ${styles.crtShLink}`}
@@ -315,7 +304,7 @@ export function CtLogResultsTable({
                       )}
                     </div>
                     <div className={`mono ${styles.sanBox}`}>
-                      {entry.name_value.split('\n').join(', ')}
+                      {(entry.name_value ?? '').split('\n').join(', ')}
                     </div>
                   </div>
 

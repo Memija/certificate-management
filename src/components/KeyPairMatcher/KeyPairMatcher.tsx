@@ -4,7 +4,6 @@ import { CheckCircle, FileKey, Hash, Key, Shield, XCircle } from 'lucide-react'
 
 import { ModuleHeader, type SamplePresetItem, SamplePresetsBar } from '@/components/shared'
 import { KEY_MATCHER_PRESETS } from '@/data/key-matcher-samples'
-import { useAppStore } from '@/store'
 import type {
   AppMode,
   KeyMatcherSamplePreset,
@@ -19,10 +18,8 @@ export interface KeyPairMatcherProps {
   onNavigate?: (mode: AppMode) => void
 }
 
-export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
+export function KeyPairMatcher(_props?: KeyPairMatcherProps) {
   const { t } = useTranslation()
-  const storeSetMode = useAppStore((s) => s.setMode)
-  void (onNavigate ?? storeSetMode)
 
   const [certInput, setCertInput] = useState('')
   const [keyInput, setKeyInput] = useState('')
@@ -199,7 +196,7 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
             onChange={(e) => {
               setCertInput(e.target.value)
               setActivePreset(null)
-              if (matchResult !== null) {
+              if (matchResult !== null || certStatus !== null || keyStatus !== null) {
                 resetEvaluation()
               }
             }}
@@ -241,7 +238,7 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
             onChange={(e) => {
               setKeyInput(e.target.value)
               setActivePreset(null)
-              if (matchResult !== null) {
+              if (matchResult !== null || certStatus !== null || keyStatus !== null) {
                 resetEvaluation()
               }
             }}
@@ -348,7 +345,11 @@ export function KeyPairMatcher({ onNavigate }: KeyPairMatcherProps = {}) {
                   {t('app.keyMatcher.bitLength', 'Bit Length:')}
                 </span>
                 <span className={styles.comparisonValue}>
-                  {certInfo.bits} bits (Cert) vs {keyInfo.bits} bits (Key)
+                  {t('app.keyMatcher.bitMismatch', {
+                    certBits: certInfo.bits,
+                    keyBits: keyInfo.bits,
+                    defaultValue: `${certInfo.bits} bits (Cert) vs ${keyInfo.bits} bits (Key)`,
+                  })}
                 </span>
               </div>
             </div>

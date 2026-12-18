@@ -31,6 +31,9 @@ function readJksCertChain(
     }
     const certLen = view.getUint32(offset, false)
     offset += 4
+    if (offset + certLen > bytes.length) {
+      break
+    }
     const certBytes = bytes.slice(offset, offset + certLen)
     offset += certLen
 
@@ -80,6 +83,10 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
 
     const aliasLen = view.getUint16(offset, false)
     offset += 2
+    if (offset + aliasLen + 8 > bytes.length) {
+      warnings.push('JKS file appears truncated before all entries could be read.')
+      break
+    }
     const aliasBytes = bytes.slice(offset, offset + aliasLen)
     const alias = new TextDecoder('utf-8').decode(aliasBytes)
     offset += aliasLen + 8 // skip 8-byte timestamp
@@ -90,6 +97,10 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
       }
       const keyLen = view.getUint32(offset, false)
       offset += 4
+      if (offset + keyLen > bytes.length) {
+        warnings.push('JKS file appears truncated before all entries could be read.')
+        break
+      }
       const encryptedKeyData = bytes.slice(offset, offset + keyLen)
       offset += keyLen
 
@@ -130,6 +141,10 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
       }
       const certLen = view.getUint32(offset, false)
       offset += 4
+      if (offset + certLen > bytes.length) {
+        warnings.push('JKS file appears truncated before all entries could be read.')
+        break
+      }
       const certDer = bytes.slice(offset, offset + certLen)
       offset += certLen
 

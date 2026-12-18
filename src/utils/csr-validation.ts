@@ -136,11 +136,12 @@ export function isOnlyPlaceholderSubject(subject: CsrValidationSubject): boolean
 
 function applyPlaceholderRules(
   subject: CsrValidationSubject,
-  checkPlaceholders: boolean | undefined,
-  t: CsrTranslateFn | undefined,
+  options: CsrValidationOptions,
+  sanList: string[],
   errors: CsrFieldErrors,
   warnings: string[],
 ): void {
+  const { checkPlaceholders, requireCn, t } = options
   const trimmedCn = subject.cn.trim()
   const trimmedLocality = (subject.locality || '').trim()
   const trimmedOrg = (subject.org || '').trim()
@@ -189,13 +190,16 @@ function applyPlaceholderRules(
       )
     }
 
+    const allowSanOnlyWithoutCn = !requireCn && sanList.length > 0
     if (isOnlyPlaceholderSubject(subject)) {
       if (!trimmedCn) {
-        errors.cn = translateWithFallback(
-          t,
-          'app.csr.validation.cnRequired',
-          'Common Name (CN) is required.',
-        )
+        if (!allowSanOnlyWithoutCn) {
+          errors.cn = translateWithFallback(
+            t,
+            'app.csr.validation.cnRequired',
+            'Common Name (CN) is required.',
+          )
+        }
       } else {
         errors.general = translateWithFallback(
           t,
@@ -360,7 +364,7 @@ export function validateCsr(
     }
   }
 
-  applyPlaceholderRules(subject, options.checkPlaceholders, options.t, errors, warnings)
+  applyPlaceholderRules(subject, options, sanList, errors, warnings)
 
   if (options.serverAuthEnabled && sanList.length === 0) {
     warnings.push(

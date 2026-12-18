@@ -128,7 +128,11 @@ export function CrlInspector({ onNavigate }: CrlInspectorProps = {}) {
         e.preventDefault()
         setIsDragging(true)
       }}
-      onDragLeave={() => setIsDragging(false)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDragging(false)
+        }
+      }}
     >
       <div className={styles.inner}>
         <ModuleHeader
@@ -161,6 +165,7 @@ export function CrlInspector({ onNavigate }: CrlInspectorProps = {}) {
 
         {localizedError && errorInfo && (
           <div
+            role="alert"
             className={`${styles.alertBanner} ${
               errorInfo.action ? styles.alertWarning : styles.alertDanger
             }`}
@@ -233,7 +238,11 @@ export function CrlInspector({ onNavigate }: CrlInspectorProps = {}) {
             e.preventDefault()
             setIsDragging(true)
           }}
-          onDragLeave={() => setIsDragging(false)}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsDragging(false)
+            }
+          }}
         >
           <button
             type="button"
@@ -294,6 +303,7 @@ export function CrlInspector({ onNavigate }: CrlInspectorProps = {}) {
                     <button
                       type="button"
                       className={styles.crlTabSelectBtn}
+                      aria-pressed={isActive}
                       onClick={() => setActiveCrlId(item.id)}
                       title={item.name}
                     >

@@ -1,6 +1,11 @@
 import forge from 'node-forge'
 
-import type { PemDerSamplePreset, PfxSamplePreset, SimpleTranslateFn, TranslateFn } from '@/types'
+import type { PemDerSamplePreset, PfxSamplePreset, TranslateFn } from '@/types'
+import { binaryStringToBytes, triggerBlobDownload } from '@/utils/file-download'
+import { invokeTranslate } from '@/utils/i18n-helpers'
+import { uint8ToBinaryString } from '@/utils/x509-parser'
+
+export { triggerBlobDownload }
 
 export type ConvertMode = 'pem-der' | 'pfx'
 export type ContentType = 'cert' | 'key'
@@ -76,16 +81,6 @@ const STATIC_SUCCESS_MESSAGES: Partial<Record<StatusFeedbackCode, [string, strin
   PFX_DOWNLOADED: ['app.formatConverter.pfxDownloaded', 'PFX file downloaded!'],
 }
 
-function tr(
-  t: TranslateFn,
-  key: string,
-  defaultValue: string,
-  options?: Record<string, unknown>,
-): string {
-  const fn = t as SimpleTranslateFn
-  return options ? fn(key, defaultValue, options) : fn(key, defaultValue)
-}
-
 export function hasAllowedExtension(fileName: string): boolean {
   const lower = fileName.toLowerCase()
   return ALLOWED_SOURCE_EXTENSIONS.some((ext) => lower.endsWith(ext))
@@ -95,20 +90,10 @@ export function formatFileSize(bytes: number): string {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`
 }
 
-function bytesToBinaryString(bytes: Uint8Array): string {
-  let binaryStr = ''
-  for (let i = 0; i < bytes.length; i += 1) {
-    binaryStr += String.fromCharCode(bytes[i] ?? 0)
-  }
-  return binaryStr
-}
-
-function binaryStringToBytes(derStr: string): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(derStr.length)
-  for (let i = 0; i < derStr.length; i += 1) {
-    bytes[i] = derStr.charCodeAt(i)
-  }
-  return bytes
+function wrapDerAsPem(derBytes: string, label: string): string {
+  const b64 = forge.util.encode64(derBytes)
+  const lines = b64.match(/.{1,64}/g) ?? [b64]
+  return `-----BEGIN ${label}-----\r\n${lines.join('\r\n')}\r\n-----END ${label}-----\r\n`
 }
 
 function isValidPrivateKeyPem(text: string): boolean {
@@ -197,7 +182,7 @@ export function validateSourceFileBytes(
 
   if (bytes[0] === 0x30) {
     try {
-      const asn1Obj = forge.asn1.fromDer(bytesToBinaryString(bytes))
+      const asn1Obj = forge.asn1.fromDer(uint8ToBinaryString(bytes))
       const detectedType = detectDerContentType(fileName, asn1Obj)
       if (detectedType) {
         return { ok: true, content: buffer, contentType: detectedType, outputFormat: 'pem' }
@@ -226,21 +211,30 @@ export function convertPemDerContent(
     }
   }
 
-  let asn1Obj: forge.asn1.Asn1
-  if (isInputBinary) {
-    asn1Obj = forge.asn1.fromDer(bytesToBinaryString(new Uint8Array(content)))
-  } else if (content.includes('BEGIN')) {
-    asn1Obj =
-      effectiveType === 'cert'
-        ? forge.pki.certificateToAsn1(forge.pki.certificateFromPem(content))
-        : forge.pki.privateKeyToAsn1(forge.pki.privateKeyFromPem(content))
-  } else {
-    asn1Obj = forge.asn1.fromDer(forge.util.decode64(content))
-  }
-
   const baseName = fileName.replace(/\.[^/.]+$/, '') || 'converted_file'
   if (!isInputBinary) {
-    const bytes = binaryStringToBytes(forge.asn1.toDer(asn1Obj).getBytes())
+    let derStr: string
+    if (content.includes('BEGIN')) {
+      if (effectiveType === 'cert') {
+        const asn1Obj = forge.pki.certificateToAsn1(forge.pki.certificateFromPem(content))
+        derStr = forge.asn1.toDer(asn1Obj).getBytes()
+      } else {
+        try {
+          const asn1Obj = forge.pki.privateKeyToAsn1(forge.pki.privateKeyFromPem(content))
+          derStr = forge.asn1.toDer(asn1Obj).getBytes()
+        } catch {
+          const pemMsg = forge.pem.decode(content)[0]
+          if (!pemMsg?.body) {
+            throw new Error('Invalid private key PEM payload')
+          }
+          derStr = pemMsg.body
+        }
+      }
+    } else {
+      const asn1Obj = forge.asn1.fromDer(forge.util.decode64(content))
+      derStr = forge.asn1.toDer(asn1Obj).getBytes()
+    }
+    const bytes = binaryStringToBytes(derStr)
     return {
       blob: new Blob([bytes], { type: 'application/octet-stream' }),
       filename: `converted_${baseName}.der`,
@@ -248,10 +242,22 @@ export function convertPemDerContent(
     }
   }
 
-  const pem =
-    effectiveType === 'cert'
-      ? forge.pki.certificateToPem(forge.pki.certificateFromAsn1(asn1Obj))
-      : forge.pki.privateKeyToPem(forge.pki.privateKeyFromAsn1(asn1Obj))
+  const rawDerStr = uint8ToBinaryString(new Uint8Array(content))
+  const asn1Obj = forge.asn1.fromDer(rawDerStr)
+  let pem: string
+  if (effectiveType === 'cert') {
+    try {
+      pem = forge.pki.certificateToPem(forge.pki.certificateFromAsn1(asn1Obj))
+    } catch {
+      pem = wrapDerAsPem(rawDerStr, 'CERTIFICATE')
+    }
+  } else {
+    try {
+      pem = forge.pki.privateKeyToPem(forge.pki.privateKeyFromAsn1(asn1Obj))
+    } catch {
+      pem = wrapDerAsPem(rawDerStr, 'PRIVATE KEY')
+    }
+  }
 
   return {
     blob: new Blob([pem], { type: 'text/plain' }),
@@ -290,37 +296,28 @@ export function buildPfxArchive(
   }
 }
 
-export function triggerBlobDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    document.body.appendChild(anchor)
-    anchor.click()
-    document.body.removeChild(anchor)
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
 export function getLocalizedError(err: StatusFeedback | null, t: TranslateFn): string {
   if (!err) {
     return ''
   }
   const staticEntry = STATIC_ERROR_MESSAGES[err.code]
   if (staticEntry) {
-    return tr(t, staticEntry[0], staticEntry[1])
+    return invokeTranslate(t, staticEntry[0], staticEntry[1])
   }
   if (err.code === 'CONVERSION_FAILED') {
     const detail = err.details ?? ''
-    return tr(t, 'app.formatConverter.conversionFailed', `Conversion failed: ${detail}`, {
-      error: detail,
-    })
+    return invokeTranslate(
+      t,
+      'app.formatConverter.conversionFailed',
+      `Conversion failed: ${detail}`,
+      {
+        error: detail,
+      },
+    )
   }
   if (err.code === 'PFX_FAILED') {
     const detail = err.details ?? ''
-    return tr(t, 'app.formatConverter.pfxFailed', `PFX generation failed: ${detail}`, {
+    return invokeTranslate(t, 'app.formatConverter.pfxFailed', `PFX generation failed: ${detail}`, {
       error: detail,
     })
   }
@@ -333,17 +330,17 @@ export function getLocalizedMessage(msg: StatusFeedback | null, t: TranslateFn):
   }
   const staticEntry = STATIC_SUCCESS_MESSAGES[msg.code]
   if (staticEntry) {
-    return tr(t, staticEntry[0], staticEntry[1])
+    return invokeTranslate(t, staticEntry[0], staticEntry[1])
   }
   return msg.code === 'CUSTOM' ? (msg.customMessage ?? '') : ''
 }
 
 export function getLocalizedPemDerPresetName(preset: PemDerSamplePreset, t: TranslateFn): string {
   const key = PRESET_I18N_KEYS[preset.id]
-  return key ? tr(t, key, preset.name) : preset.name
+  return key ? invokeTranslate(t, key, preset.name) : preset.name
 }
 
 export function getLocalizedPfxPresetName(preset: PfxSamplePreset, t: TranslateFn): string {
   const key = PRESET_I18N_KEYS[preset.id]
-  return key ? tr(t, key, preset.name) : preset.name
+  return key ? invokeTranslate(t, key, preset.name) : preset.name
 }

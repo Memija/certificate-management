@@ -7,6 +7,21 @@ export class WebApiUnavailableError extends Error {
   }
 }
 
+export function isWebFallbackError(err: unknown): boolean {
+  return (
+    err instanceof WebApiUnavailableError ||
+    (typeof err === 'object' &&
+      err !== null &&
+      'isWebFallback' in err &&
+      (err as { isWebFallback?: unknown }).isWebFallback === true)
+  )
+}
+
+export function isUserCanceledError(err: unknown): boolean {
+  const lower = (err instanceof Error ? err.message : String(err)).toLowerCase()
+  return lower.includes('canceled by the user') || lower.includes('cancelled by the user')
+}
+
 const WEB_FALLBACK_ERROR_RE = /powershell\.exe.*not found|certutil.*not found|ENOENT|unavailable/i
 
 const inflightGetRequests = new Map<string, Promise<unknown>>()

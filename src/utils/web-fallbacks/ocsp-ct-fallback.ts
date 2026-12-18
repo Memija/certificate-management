@@ -92,11 +92,15 @@ export async function searchCtLogsClientSide(
     const csUrl = `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(cleanDomain)}&include_subdomains=true&expand=dns_names&expand=issuer`
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 5000)
-    const res = await fetch(csUrl, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    })
-    clearTimeout(timeoutId)
+    let res: Response
+    try {
+      res = await fetch(csUrl, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      })
+    } finally {
+      clearTimeout(timeoutId)
+    }
 
     if (res.ok) {
       const csData: unknown = await res.json()

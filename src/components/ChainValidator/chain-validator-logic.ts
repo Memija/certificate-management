@@ -1,6 +1,7 @@
 import forge from 'node-forge'
 
 import type { CertChainNode, ParsedCertificate } from '@/types'
+import { extractDnDisplayName } from '@/utils/x509-parser'
 
 export type NodeRole = 'root' | 'intermediate' | 'leaf'
 
@@ -181,9 +182,7 @@ export function formatKeyIdentifier(hex: string): string {
 }
 
 export function getSubjectCN(subject: string): string {
-  return (
-    subject.match(/CN=([^,]+)/)?.[1]?.trim() || subject.match(/O=([^,]+)/)?.[1]?.trim() || subject
-  )
+  return extractDnDisplayName(subject, subject)
 }
 
 export function getNodeRole(node: Pick<ChainNode, 'isSelfSigned' | 'cert' | 'children'>): NodeRole {
@@ -209,14 +208,31 @@ function indexPush(map: Map<string, number[]>, key: string, idx: number): void {
   }
 }
 
+function wouldCreateCycle(child: ChainNode, candidateParent: ChainNode): boolean {
+  let curr: ChainNode | null = candidateParent
+  while (curr !== null) {
+    if (curr === child) {
+      return true
+    }
+    curr = curr.parent
+  }
+  return false
+}
+
 function findVerifiedParentIndex(
   childIdx: number,
   childForge: forge.pki.Certificate | null,
   prioritized: Set<number>,
   forgeCerts: (forge.pki.Certificate | null)[],
+  allNodes: ChainNode[],
 ): number {
+  const childNode = allNodes[childIdx]!
   for (const pIdx of prioritized) {
-    if (pIdx !== childIdx && verifyParsedCerts(childForge, forgeCerts[pIdx] ?? null)) {
+    if (
+      pIdx !== childIdx &&
+      !wouldCreateCycle(childNode, allNodes[pIdx]!) &&
+      verifyParsedCerts(childForge, forgeCerts[pIdx] ?? null)
+    ) {
       return pIdx
     }
   }
@@ -227,6 +243,7 @@ function findVerifiedParentIndex(
     if (
       pIdx !== childIdx &&
       !prioritized.has(pIdx) &&
+      !wouldCreateCycle(childNode, allNodes[pIdx]!) &&
       verifyParsedCerts(childForge, forgeCerts[pIdx] ?? null)
     ) {
       return pIdx
@@ -267,8 +284,9 @@ export function buildChains(certs: ParsedCertificate[]): BuiltChainGraph {
 
   for (let i = 0; i < allNodes.length; i += 1) {
     const node = allNodes[i]!
+    const fc = forgeCerts[i] ?? null
     if (node.isSelfSigned) {
-      node.signatureVerified = verifySelfCert(forgeCerts[i] ?? null) || node.cert.isRoot
+      node.signatureVerified = fc ? verifySelfCert(fc) : node.cert.isRoot
       node.akiMatchesParentSki = doesAkiMatchSki(node.akiHex, node.skiHex)
       continue
     }
@@ -279,7 +297,7 @@ export function buildChains(certs: ParsedCertificate[]): BuiltChainGraph {
       ...(byCn.get(getSubjectCN(node.cert.issuer)) ?? []),
     ])
 
-    const verifiedIdx = findVerifiedParentIndex(i, forgeCerts[i] ?? null, prioritized, forgeCerts)
+    const verifiedIdx = findVerifiedParentIndex(i, fc, prioritized, forgeCerts, allNodes)
     if (verifiedIdx !== -1) {
       const parent = allNodes[verifiedIdx]!
       node.parent = parent
@@ -290,7 +308,7 @@ export function buildChains(certs: ParsedCertificate[]): BuiltChainGraph {
     }
 
     for (const pIdx of prioritized) {
-      if (pIdx !== i) {
+      if (pIdx !== i && !wouldCreateCycle(node, allNodes[pIdx]!)) {
         const fallback = allNodes[pIdx]!
         node.parent = fallback
         fallback.children.push(node)

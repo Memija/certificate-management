@@ -32,10 +32,15 @@ export const ChainStatusSummaryBanner = memo(function ChainStatusSummaryBanner({
           <h2 className={summary.isComplete ? styles.statusTitleValid : styles.statusTitleWarning}>
             {summary.isComplete
               ? t('app.chain.validCompleteHierarchy', 'Valid Complete Trust Hierarchy')
-              : t(
-                  'app.chain.incompleteChain',
-                  'Incomplete Chain (Missing Intermediate or Issuer in Pool)',
-                )}
+              : summary.hasSignatureMismatch
+                ? t(
+                    'app.chain.signatureMismatchTitle',
+                    'Invalid Cryptographic Signature Detected in Chain',
+                  )
+                : t(
+                    'app.chain.incompleteChain',
+                    'Incomplete Chain (Missing Intermediate or Issuer in Pool)',
+                  )}
           </h2>
           <p className={styles.statusDesc}>
             {summary.isComplete
@@ -44,10 +49,15 @@ export const ChainStatusSummaryBanner = memo(function ChainStatusSummaryBanner({
                   'All {{count}} certificate(s) link back to a verified self-signed Root CA.',
                   { count: summary.totalCount },
                 )
-              : t(
-                  'app.chain.missingParentDesc',
-                  'One or more certificates cannot find their parent issuer in the current pool.',
-                )}
+              : summary.hasSignatureMismatch
+                ? t(
+                    'app.chain.signatureMismatchDesc',
+                    'One or more certificates failed cryptographic signature verification against their issuer.',
+                  )
+                : t(
+                    'app.chain.missingParentDesc',
+                    'One or more certificates cannot find their parent issuer in the current pool.',
+                  )}
           </p>
         </div>
       </div>
@@ -95,7 +105,12 @@ export const ChainCertTabsBar = memo(function ChainCertTabsBar({
         <div
           className={`${styles.certTabGroup} ${effectiveActiveNodeId === 'all' ? styles.certTabGroupActive : ''}`}
         >
-          <button type="button" className={styles.certTabBtn} onClick={onSelectFullChain}>
+          <button
+            type="button"
+            className={styles.certTabBtn}
+            aria-pressed={effectiveActiveNodeId === 'all'}
+            onClick={onSelectFullChain}
+          >
             <GitFork size={13} aria-hidden="true" />
             <span>{t('app.chain.fullChainTab', 'Full Chain')}</span>
             <span className="badge">{allNodes.length}</span>
@@ -126,6 +141,7 @@ export const ChainCertTabsBar = memo(function ChainCertTabsBar({
             <button
               type="button"
               className={styles.certTabBtn}
+              aria-pressed={isActive}
               onClick={() => onSelectNode(node.id)}
               title={node.cert.subject}
             >

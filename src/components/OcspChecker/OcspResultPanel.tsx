@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 
 import { useToast } from '@/components/shared'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { OcspRevocationResult, OcspSamplePreset } from '@/types'
 
 import { getLocalizedPresetMeta } from './ocsp-helpers'
@@ -30,10 +31,17 @@ export interface OcspResultPanelProps {
   onClearResult: () => void
 }
 
-function buildDiagnosticHtml(output: string): string {
-  const lineCount = output.split('\n').length
+function buildDiagnosticHtml(
+  output: string,
+  lang: string,
+  title: string,
+  metaLine: string,
+): string {
   const escaped = output.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Windows certutil -verify -urlfetch Diagnostic Output</title><style>:root{color-scheme:dark}body{background:#090d16;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;padding:2rem;margin:0;line-height:1.6}.container{max-width:1200px;margin:0 auto}.header{background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:1.25rem 1.5rem;margin-bottom:1.5rem}h1{margin:0;font-size:1.15rem;color:#38bdf8;font-family:system-ui,sans-serif}.meta{color:#94a3b8;font-size:0.82rem;font-family:system-ui,sans-serif;margin-top:0.35rem}pre{background:#0d1321;border:1px solid #1e293b;border-radius:8px;padding:1.25rem;overflow-x:auto;font-size:0.85rem;white-space:pre-wrap;word-break:break-all}</style></head><body><div class="container"><div class="header"><h1>Windows certutil -verify -urlfetch</h1><div class="meta">Revocation Check &bull; ${lineCount} lines &bull; ${new Date().toLocaleString()}</div></div><pre id="log">${escaped}</pre></div></body></html>`
+  const escapedTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const escapedMeta = metaLine.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const safeLang = lang.replace(/[^a-zA-Z0-9-]/g, '') || 'en'
+  return `<!DOCTYPE html><html lang="${safeLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escapedTitle}</title><style>:root{color-scheme:dark}body{background:#090d16;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;padding:2rem;margin:0;line-height:1.6}.container{max-width:1200px;margin:0 auto}.header{background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:1.25rem 1.5rem;margin-bottom:1.5rem}h1{margin:0;font-size:1.15rem;color:#38bdf8;font-family:system-ui,sans-serif}.meta{color:#94a3b8;font-size:0.82rem;font-family:system-ui,sans-serif;margin-top:0.35rem}pre{background:#0d1321;border:1px solid #1e293b;border-radius:8px;padding:1.25rem;overflow-x:auto;font-size:0.85rem;white-space:pre-wrap;word-break:break-all}</style></head><body><div class="container"><div class="header"><h1>${escapedTitle}</h1><div class="meta">${escapedMeta}</div></div><pre id="log">${escaped}</pre></div></body></html>`
 }
 
 export const OcspResultPanel = memo(function OcspResultPanel({
@@ -41,17 +49,20 @@ export const OcspResultPanel = memo(function OcspResultPanel({
   activePreset,
   onClearResult,
 }: OcspResultPanelProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { showToast } = useToast()
   const [isLogOpen, setIsLogOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { isCopied: copied, copy } = useCopyToClipboard(2000)
+  const blobCleanupsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
 
   useEffect(() => {
+    const cleanups = blobCleanupsRef.current
     return () => {
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
+      for (const [url, timer] of cleanups.entries()) {
+        clearTimeout(timer)
+        URL.revokeObjectURL(url)
       }
+      cleanups.clear()
     }
   }, [])
 
@@ -59,19 +70,10 @@ export const OcspResultPanel = memo(function OcspResultPanel({
     if (!result.output) {
       return
     }
-    try {
-      await navigator.clipboard.writeText(result.output)
-      setCopied(true)
+    const ok = await copy(result.output)
+    if (ok) {
       showToast(t('common.copiedToClipboard', 'Copied to clipboard'), 'success')
-      if (copiedTimerRef.current !== null) {
-        clearTimeout(copiedTimerRef.current)
-      }
-      copiedTimerRef.current = setTimeout(() => {
-        setCopied(false)
-        copiedTimerRef.current = null
-      }, 2000)
-    } catch (err) {
-      console.error('Failed to copy OCSP diagnostic log:', err)
+    } else {
       showToast(t('common.error', 'Error'), 'error')
     }
   }
@@ -80,9 +82,25 @@ export const OcspResultPanel = memo(function OcspResultPanel({
     if (!result.output) {
       return
     }
-    const blob = new Blob([buildDiagnosticHtml(result.output)], { type: 'text/html;charset=utf-8' })
+    const lineCount = result.output.split('\n').length
+    const title = t(
+      'app.ocsp.diagnosticPageTitle',
+      'Windows certutil -verify -urlfetch Diagnostic Output',
+    )
+    const metaLine = `${t('app.ocsp.diagnosticLinesCount', {
+      count: lineCount,
+      defaultValue: `Revocation Check • ${lineCount} lines`,
+    })} • ${new Date().toLocaleString(i18n.language)}`
+    const blob = new Blob([buildDiagnosticHtml(result.output, i18n.language, title, metaLine)], {
+      type: 'text/html;charset=utf-8',
+    })
     const url = URL.createObjectURL(blob)
     window.open(url, '_blank', 'noopener,noreferrer')
+    const timer = setTimeout(() => {
+      URL.revokeObjectURL(url)
+      blobCleanupsRef.current.delete(url)
+    }, 60_000)
+    blobCleanupsRef.current.set(url, timer)
   }
 
   const iconTone =
@@ -180,7 +198,7 @@ export const OcspResultPanel = memo(function OcspResultPanel({
         <div className={styles.checkCard}>
           <div className={styles.checkCardHeader}>
             <h3 className={styles.checkCardTitle}>
-              OCSP {t('app.ocsp.ocspCheckTitle', 'OCSP Responder Check')}
+              {t('app.ocsp.ocspCheckTitle', 'OCSP Responder Check')}
             </h3>
             {result.ocspVerified ? (
               <span className="badge badge-success">{t('app.ocsp.badgeVerified', 'Verified')}</span>
@@ -207,7 +225,7 @@ export const OcspResultPanel = memo(function OcspResultPanel({
         <div className={styles.checkCard}>
           <div className={styles.checkCardHeader}>
             <h3 className={styles.checkCardTitle}>
-              CRL {t('app.ocsp.crlCheckTitle', 'CRL Distribution Point Check')}
+              {t('app.ocsp.crlCheckTitle', 'CRL Distribution Point Check')}
             </h3>
             {result.crlVerified ? (
               <span className="badge badge-success">{t('app.ocsp.badgeVerified', 'Verified')}</span>

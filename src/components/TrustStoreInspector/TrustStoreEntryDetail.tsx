@@ -1,8 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Download, EyeOff, FileKey } from 'lucide-react'
 
 import { CertificateDetails, useToast } from '@/components/shared'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { TrustStoreEntry } from '@/types'
 
 import { downloadPrivateKeyFile } from './trust-store-helpers'
@@ -19,16 +20,13 @@ export const TrustStoreEntryDetail = memo(function TrustStoreEntryDetail({
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [showPrivateKey, setShowPrivateKey] = useState(false)
-  const [copiedKey, setCopiedKey] = useState(false)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { isCopied: copiedKey, copy: copyKey, resetCopied } = useCopyToClipboard(2000)
 
+  const entryKey = entry ? `${entry.alias}::${entry.certificate.fingerprintSha256}` : null
   useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
+    setShowPrivateKey(false)
+    resetCopied()
+  }, [entryKey, resetCopied])
 
   if (!entry) {
     return (
@@ -59,19 +57,10 @@ export const TrustStoreEntryDetail = memo(function TrustStoreEntryDetail({
     if (!privateKeyPem) {
       return
     }
-    try {
-      await navigator.clipboard.writeText(privateKeyPem)
+    const ok = await copyKey(privateKeyPem)
+    if (ok) {
       showToast(t('common.copiedToClipboard', 'Copied to clipboard'), 'success')
-      setCopiedKey(true)
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopiedKey(false)
-        copyTimerRef.current = null
-      }, 2000)
-    } catch (err) {
-      console.error('Failed to copy private key:', err)
+    } else {
       showToast(t('common.error', 'Error'), 'error')
     }
   }
@@ -108,7 +97,7 @@ export const TrustStoreEntryDetail = memo(function TrustStoreEntryDetail({
         </div>
       </div>
 
-      <CertificateDetails cert={cert} />
+      <CertificateDetails key={cert.fingerprintSha256} cert={cert} />
 
       {Boolean(privateKeyPem) && (
         <div className={styles.privateKeySection}>

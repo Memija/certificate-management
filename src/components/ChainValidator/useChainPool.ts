@@ -1,15 +1,10 @@
 import type React from 'react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '@/components/shared'
-import type {
-  AppMode,
-  ChainPreset,
-  ParsedCertificate,
-  SimpleTranslateFn,
-  TranslateFn,
-} from '@/types'
+import type { AppMode, ChainPreset, ParsedCertificate, TranslateFn } from '@/types'
+import { invokeTranslate } from '@/utils/i18n-helpers'
 import { createCryptographicChain } from '@/utils/sample-chain-generator'
 import { parsePemToCerts, parseTrustStoreFile } from '@/utils/trust-store-parser'
 
@@ -20,22 +15,31 @@ function localizeUploadWarning(
   rawWarn: string,
   t: TranslateFn,
 ): { message: string; suggestedMode?: AppMode } {
-  const tr = t as SimpleTranslateFn
   if (rawWarn === 'This PKCS#12 file requires a password.') {
-    return { message: tr('app.trustStore.inspector.pkcs12RequiresPassword', rawWarn) }
+    return {
+      message: invokeTranslate(t, 'app.trustStore.inspector.pkcs12RequiresPassword', rawWarn),
+    }
   }
   if (rawWarn === 'Incorrect password.') {
-    return { message: tr('app.trustStore.inspector.incorrectPassword', rawWarn) }
+    return { message: invokeTranslate(t, 'app.trustStore.inspector.incorrectPassword', rawWarn) }
   }
   if (rawWarn === 'ERR_CRL_FILE') {
     return {
-      message: tr('app.trustStore.warnings.crlFile', 'This file is a CRL, not a certificate.'),
+      message: invokeTranslate(
+        t,
+        'app.trustStore.warnings.crlFile',
+        'This file is a CRL, not a certificate.',
+      ),
       suggestedMode: 'crl-inspector',
     }
   }
   if (rawWarn === 'ERR_CSR_FILE') {
     return {
-      message: tr('app.trustStore.warnings.csrFile', 'This file is a CSR, not a certificate.'),
+      message: invokeTranslate(
+        t,
+        'app.trustStore.warnings.csrFile',
+        'This file is a CSR, not a certificate.',
+      ),
       suggestedMode: 'csr-inspector',
     }
   }
@@ -55,6 +59,16 @@ export function useChainPool() {
   const [inspectingNodeId, setInspectingNodeId] = useState<string | null>(null)
   const [activePreset, setActivePreset] = useState<ChainPreset | null>(null)
   const [pendingPfxUnlock, setPendingPfxUnlock] = useState<PendingPfxUnlockState | null>(null)
+  const pendingPfxQueueRef = useRef<File[]>([])
+
+  const advancePfxQueue = useCallback(() => {
+    const nextFile = pendingPfxQueueRef.current.shift()
+    if (nextFile) {
+      setPendingPfxUnlock({ file: nextFile, passwordInput: '', loading: false })
+    } else {
+      setPendingPfxUnlock(null)
+    }
+  }, [])
 
   const chainGraph = useMemo(() => buildChains(certs), [certs])
   const { rootNodes, orphanNodes, allNodes } = chainGraph
@@ -117,7 +131,7 @@ export function useChainPool() {
         setActivePreset(null)
         setCerts((prev) => [...prev, ...newCerts])
         setActiveNodeId('all')
-        setPendingPfxUnlock(null)
+        advancePfxQueue()
         notifyPoolLoaded(newCerts.length)
       } else {
         const rawWarn = parsed.warnings[0] ?? 'Incorrect password.'
@@ -140,7 +154,7 @@ export function useChainPool() {
       setSuggestedMode(undefined)
       const files = Array.from(fileList)
       const certsToAdd: ParsedCertificate[] = []
-      let pfxToUnlock: File | null = null
+      const pfxFilesToUnlock: File[] = []
       let encounteredError: string | null = null
       let encounteredMode: AppMode | undefined
 
@@ -148,9 +162,7 @@ export function useChainPool() {
         try {
           const parsed = await parseTrustStoreFile(file, '')
           if (parsed.needsPassword) {
-            if (!pfxToUnlock) {
-              pfxToUnlock = file
-            }
+            pfxFilesToUnlock.push(file)
             continue
           }
           if (parsed.entries.length > 0) {
@@ -184,9 +196,12 @@ export function useChainPool() {
         notifyPoolLoaded(certsToAdd.length)
       }
 
-      if (pfxToUnlock) {
-        setPendingPfxUnlock({ file: pfxToUnlock, passwordInput: '', loading: false })
+      if (pfxFilesToUnlock.length > 0) {
+        const [firstPfx, ...restPfx] = pfxFilesToUnlock
+        pendingPfxQueueRef.current = restPfx
+        setPendingPfxUnlock({ file: firstPfx!, passwordInput: '', loading: false })
       } else {
+        pendingPfxQueueRef.current = []
         setPendingPfxUnlock(null)
         if (encounteredError) {
           setError(encounteredError)

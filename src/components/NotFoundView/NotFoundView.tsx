@@ -52,6 +52,13 @@ export const NotFoundView = memo(function NotFoundView({
       })
     : t('app.notFound.relayIdle', 'Target route not found — select a destination')
 
+  const getRelayTargetProps = (label: string) => ({
+    onMouseEnter: () => setHoveredTarget(label),
+    onMouseLeave: () => setHoveredTarget(null),
+    onFocus: () => setHoveredTarget(label),
+    onBlur: () => setHoveredTarget(null),
+  })
+
   return (
     <section className={styles.stage} aria-labelledby="not-found-heading">
       <div className={styles.gridBackdrop} aria-hidden="true" />
@@ -106,10 +113,7 @@ export const NotFoundView = memo(function NotFoundView({
             <button
               type="button"
               className={styles.primaryCta}
-              onMouseEnter={() => setHoveredTarget(homeLabel)}
-              onMouseLeave={() => setHoveredTarget(null)}
-              onFocus={() => setHoveredTarget(homeLabel)}
-              onBlur={() => setHoveredTarget(null)}
+              {...getRelayTargetProps(homeLabel)}
               onClick={() => onNavigate('secure-boot')}
             >
               <ArrowLeft size={16} aria-hidden="true" />
@@ -119,10 +123,7 @@ export const NotFoundView = memo(function NotFoundView({
             <button
               type="button"
               className={styles.secondaryCta}
-              onMouseEnter={() => setHoveredTarget(educationLabel)}
-              onMouseLeave={() => setHoveredTarget(null)}
-              onFocus={() => setHoveredTarget(educationLabel)}
-              onBlur={() => setHoveredTarget(null)}
+              {...getRelayTargetProps(educationLabel)}
               onClick={() => onNavigate('education-center')}
             >
               <BookOpen size={16} aria-hidden="true" />
@@ -137,15 +138,19 @@ export const NotFoundView = memo(function NotFoundView({
             <div className={styles.quickLinksGrid}>
               {QUICK_LINKS.map(({ mode, icon: Icon }) => {
                 const label = t(`app.nav.${mode}`)
+                const getRelayTargetProps = (label: string) => ({
+                  onMouseEnter: () => setHoveredTarget(label),
+                  onMouseLeave: () => setHoveredTarget(null),
+                  onFocus: () => setHoveredTarget(label),
+                  onBlur: () => setHoveredTarget(null),
+                })
+
                 return (
                   <button
                     key={mode}
                     type="button"
                     className={styles.routeCard}
-                    onMouseEnter={() => setHoveredTarget(label)}
-                    onMouseLeave={() => setHoveredTarget(null)}
-                    onFocus={() => setHoveredTarget(label)}
-                    onBlur={() => setHoveredTarget(null)}
+                    {...getRelayTargetProps(label)}
                     onClick={() => onNavigate(mode)}
                   >
                     <span className={styles.routeIconBox} aria-hidden="true">

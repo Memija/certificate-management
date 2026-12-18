@@ -118,8 +118,8 @@ export const BootHealthWarnings = memo(function BootHealthWarnings({
         </div>
       </section>
 
-      {criticals.map((crit) => (
-        <div key={crit} className={`glass-panel ${styles.criticalPanel}`} role="alert">
+      {criticals.map((crit, idx) => (
+        <div key={`${crit}-${idx}`} className={`glass-panel ${styles.criticalPanel}`} role="alert">
           <div className={styles.alertRow}>
             <div className="metric-icon-wrap danger" aria-hidden="true">
               <AlertTriangle size={24} />
@@ -134,8 +134,8 @@ export const BootHealthWarnings = memo(function BootHealthWarnings({
         </div>
       ))}
 
-      {warnings.map((warn) => (
-        <div key={warn} className={`glass-panel ${styles.warningPanel}`}>
+      {warnings.map((warn, idx) => (
+        <div key={`${warn}-${idx}`} className={`glass-panel ${styles.warningPanel}`}>
           <div className={styles.alertRow}>
             <div className="metric-icon-wrap warning" aria-hidden="true">
               <Shield size={24} />

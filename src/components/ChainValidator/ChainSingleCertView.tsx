@@ -134,7 +134,7 @@ export const ChainSingleCertView = memo(function ChainSingleCertView({
       </div>
 
       <ChainRelationshipCard node={node} onSelectNode={onSelectNode} />
-      <CertificateDetails cert={c} />
+      <CertificateDetails key={node.id} cert={c} />
     </section>
   )
 })

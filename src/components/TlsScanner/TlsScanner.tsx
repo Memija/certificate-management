@@ -19,6 +19,7 @@ import {
   useToast,
 } from '@/components/shared'
 import { useActionCooldown } from '@/hooks/useActionCooldown'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { TlsScanResult } from '@/types'
 import { fetchLocalApiJson, WebApiUnavailableError } from '@/utils/api-client'
 
@@ -51,12 +52,15 @@ export function TlsScanner() {
   const { showToast } = useToast()
 
   const [host, setHost] = useState('')
-  const [port, setPort] = useState(443)
+  const [portInput, setPortInput] = useState('443')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [scanResult, setScanResult] = useState<TlsScanResult | null>(null)
   const [activeCertIdx, setActiveCertIdx] = useState(0)
-  const [copiedAll, setCopiedAll] = useState(false)
+  const { isCopied: copiedAll, copy: copyAll } = useCopyToClipboard(2000)
+
+  const parsedPortNum = Number.parseInt(portInput, 10)
+  const port = Number.isNaN(parsedPortNum) ? 0 : parsedPortNum
 
   const {
     cooldownTargetKey,
@@ -68,15 +72,13 @@ export function TlsScanner() {
 
   const isMountedRef = useRef(true)
   const inFlightRef = useRef(false)
-  const copiedAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     isMountedRef.current = true
     return () => {
       isMountedRef.current = false
-      if (copiedAllTimerRef.current !== null) {
-        clearTimeout(copiedAllTimerRef.current)
-      }
+      abortControllerRef.current?.abort()
     }
   }, [])
 
@@ -86,7 +88,7 @@ export function TlsScanner() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [])
 
-  const copyAllPem = async (): Promise<void> => {
+  const copyAllPem = useCallback(async (): Promise<void> => {
     if (!scanResult || scanResult.chain.length === 0) {
       return
     }
@@ -94,27 +96,25 @@ export function TlsScanner() {
       .map((c) => c.pem)
       .filter(Boolean)
       .join('\n\n')
-    try {
-      await navigator.clipboard.writeText(fullChainPem)
-      setCopiedAll(true)
+    const ok = await copyAll(fullChainPem)
+    if (!isMountedRef.current) {
+      return
+    }
+    if (ok) {
       showToast(
         t('app.tlsScanner.copiedFullChain', 'Full certificate chain copied to clipboard'),
         'success',
       )
-      if (copiedAllTimerRef.current !== null) {
-        clearTimeout(copiedAllTimerRef.current)
-      }
-      copiedAllTimerRef.current = setTimeout(() => {
-        setCopiedAll(false)
-        copiedAllTimerRef.current = null
-      }, 2000)
-    } catch (err) {
-      console.error('Failed to copy full TLS chain:', err)
+    } else {
       showToast(t('common.error', 'Error'), 'error')
     }
-  }
+  }, [copyAll, scanResult, showToast, t])
 
-  const downloadAllPem = (): void => {
+  const handleCopyAllPem = useCallback(() => {
+    void copyAllPem()
+  }, [copyAllPem])
+
+  const downloadAllPem = useCallback((): void => {
     if (!scanResult || scanResult.chain.length === 0) {
       return
     }
@@ -124,7 +124,7 @@ export function TlsScanner() {
       .join('\n\n')
     triggerPemDownload(fullChainPem, `${host || scanResult.host || 'tls'}_chain`)
     showToast(t('app.tlsScanner.downloadedFullChain', 'Chain bundle downloaded'), 'success')
-  }
+  }, [host, scanResult, showToast, t])
 
   const scan = async (overrideHost?: string, overridePort?: number): Promise<void> => {
     if (inFlightRef.current) {
@@ -139,7 +139,7 @@ export function TlsScanner() {
 
     if (overrideHost === undefined) {
       setHost(targetHost)
-      setPort(targetPort)
+      setPortInput(String(targetPort))
     }
 
     if (!targetHost) {
@@ -153,6 +153,10 @@ export function TlsScanner() {
     }
 
     inFlightRef.current = true
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
     clearCooldown()
     setLoading(true)
     setError('')
@@ -164,6 +168,7 @@ export function TlsScanner() {
       try {
         const json = await fetchLocalApiJson<{ data: TlsScanResult }>(
           `/api/tlsscanner?host=${encodeURIComponent(targetHost)}&port=${targetPort}`,
+          { signal: controller.signal },
         )
         rawData = json.data
       } catch (apiErr: unknown) {
@@ -185,10 +190,10 @@ export function TlsScanner() {
       })
       startCooldown(targetKey)
     } catch (err: unknown) {
-      console.error('TLS scan failed:', err)
       if (!isMountedRef.current) {
         return
       }
+      console.error('TLS scan failed:', err)
       const message =
         err instanceof Error && err.message
           ? err.message
@@ -209,9 +214,14 @@ export function TlsScanner() {
     }
   }
 
-  const handlePortChange = (nextPort: number): void => {
-    setPort(nextPort)
-    if (cooldownTargetKey !== null && buildScanTargetKey(host, nextPort) !== cooldownTargetKey) {
+  const handlePortChange = (nextPortStr: string): void => {
+    setPortInput(nextPortStr)
+    const nextPortNum = Number.parseInt(nextPortStr, 10)
+    const normalizedPort = Number.isNaN(nextPortNum) ? 0 : nextPortNum
+    if (
+      cooldownTargetKey !== null &&
+      buildScanTargetKey(host, normalizedPort) !== cooldownTargetKey
+    ) {
       clearCooldown()
     }
   }
@@ -244,7 +254,7 @@ export function TlsScanner() {
         return
       }
       setHost(preset.host)
-      setPort(preset.port)
+      setPortInput(String(preset.port))
       void scan(preset.host, preset.port)
     },
   }))
@@ -300,8 +310,8 @@ export function TlsScanner() {
               min={1}
               max={65535}
               className="form-input"
-              value={port}
-              onChange={(e) => handlePortChange(Number(e.target.value))}
+              value={portInput}
+              onChange={(e) => handlePortChange(e.target.value)}
               placeholder="443"
             />
           </div>
@@ -441,7 +451,7 @@ export function TlsScanner() {
               activeCertIdx={activeCertIdx}
               copiedAll={copiedAll}
               onSelectCert={handleJumpToIndex}
-              onCopyAllPem={() => void copyAllPem()}
+              onCopyAllPem={handleCopyAllPem}
               onDownloadAllPem={downloadAllPem}
             />
 

@@ -257,7 +257,10 @@ describe('TlsScanner component', () => {
     fireEvent.submit(hostInput.closest('form')!)
 
     await waitFor(() => {
-      expect(apiSpy).toHaveBeenCalledWith('/api/tlsscanner?host=github.com&port=8443')
+      expect(apiSpy).toHaveBeenCalledWith(
+        '/api/tlsscanner?host=github.com&port=8443',
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      )
     })
 
     // SAN filtering (> 6 SANs renders filter input)

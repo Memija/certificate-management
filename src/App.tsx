@@ -18,10 +18,6 @@ import {
 
 import styles from './App.module.css'
 
-if (typeof window !== 'undefined') {
-  window.__store = useAppStore
-}
-
 const loadTrustStoreInspector = () => import('@/components/TrustStoreInspector')
 const loadCsrInspector = () => import('@/components/CsrInspector')
 const loadWinCertStoreInspector = () => import('@/components/WinCertStoreInspector')
@@ -101,7 +97,7 @@ function ActiveModeView({ mode, onNavigate }: ActiveModeViewProps) {
     case 'csr-inspector':
       return <CsrInspector onNavigate={onNavigate} />
     case 'win-cert-store':
-      return <WinCertStoreInspector onNavigate={onNavigate} />
+      return <WinCertStoreInspector />
     case 'crl-inspector':
       return <CrlInspector onNavigate={onNavigate} />
     case 'chain-validator':
@@ -123,7 +119,7 @@ function ActiveModeView({ mode, onNavigate }: ActiveModeViewProps) {
     case 'education-center':
       return <EducationCenter onNavigate={onNavigate} />
     case 'secure-boot':
-      return <SecureBootInspector onNavigate={onNavigate} />
+      return <SecureBootInspector />
   }
 }
 
@@ -241,7 +237,7 @@ export function App() {
           <AppHeader mode={mode} onOpenSidebar={handleOpenSidebar} />
 
           <main className={styles.mainContentArea} ref={mainContentAreaRef}>
-            <ErrorBoundary key={isNotFound ? 'not-found' : mode}>
+            <ErrorBoundary key={isNotFound ? 'not-found' : mode} headingLevel="h1">
               <Suspense fallback={<ViewLoadingFallback mode={mode} isNotFound={isNotFound} />}>
                 {isNotFound ? (
                   <NotFoundView requestedPath={notFoundPath} onNavigate={handleModeChange} />

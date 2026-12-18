@@ -1,8 +1,8 @@
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Copy, Search, ShieldAlert, X } from 'lucide-react'
+import { Search, ShieldAlert, X } from 'lucide-react'
 
-import { useToast } from '@/components/shared'
+import { InlineCopyButton } from '@/components/shared'
 import type { ParsedCRL } from '@/types'
 import { normalizeForSearch } from '@/utils/text-search'
 
@@ -24,53 +24,6 @@ const REASON_TONE_CLASSES: Record<ReasonTone, string> = {
   purple: styles.reasonPurple,
   success: styles.reasonSuccess,
   neutral: styles.reasonNeutral,
-}
-
-function SerialCopyButton({ serialNumber }: { serialNumber: string }) {
-  const { t } = useTranslation()
-  const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current)
-      }
-    }
-  }, [])
-
-  const copyLabel = `${t('common.copyToClipboard', 'Copy to clipboard')}: ${serialNumber}`
-
-  const handleCopy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(serialNumber)
-      showToast(t('common.copiedToClipboard', 'Copied to clipboard'), 'success')
-      setCopied(true)
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current)
-      }
-      timerRef.current = setTimeout(() => {
-        setCopied(false)
-        timerRef.current = null
-      }, 1500)
-    } catch (err) {
-      console.error('Failed to copy serial number:', err)
-      showToast(t('common.error', 'Error'), 'error')
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => void handleCopy()}
-      aria-label={copyLabel}
-      title={t('common.copyToClipboard', 'Copy to clipboard')}
-      className={`${styles.copyIconBtn} ${copied ? styles.copyIconBtnSuccess : ''}`}
-    >
-      {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-    </button>
-  )
 }
 
 export const CrlRevokedTable = memo(function CrlRevokedTable({ crl }: CrlRevokedTableProps) {
@@ -221,7 +174,12 @@ export const CrlRevokedTable = memo(function CrlRevokedTable({ crl }: CrlRevoked
                       <td className={styles.serialCell}>
                         <span className={styles.serialRow}>
                           <span>{entry.serialNumber}</span>
-                          <SerialCopyButton serialNumber={entry.serialNumber} />
+                          <InlineCopyButton
+                            text={entry.serialNumber}
+                            fieldLabel={entry.serialNumber}
+                            showCheckIcon
+                            iconSize={13}
+                          />
                         </span>
                       </td>
                       <td className={styles.dateCell}>

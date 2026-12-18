@@ -367,8 +367,11 @@ export async function syncSystemSettingsFromApi(
     return window.__SYSTEM_SETTINGS__ ?? null
   }
 
-  inflightSettingsSync = doFetch().finally(() => {
-    inflightSettingsSync = null
+  const promise = doFetch().finally(() => {
+    if (inflightSettingsSync === promise) {
+      inflightSettingsSync = null
+    }
   })
-  return inflightSettingsSync
+  inflightSettingsSync = promise
+  return promise
 }

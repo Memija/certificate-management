@@ -2,7 +2,7 @@ import forge from 'node-forge'
 
 import type { CSRExtension, CSRSubjectField, ParsedCSR } from '@/types'
 
-import { uint8ToBinaryString } from './x509-parser'
+import { formatColonFingerprint, uint8ToBinaryString } from './x509-parser'
 
 export type { CSRExtension, CSRSubjectField, ParsedCSR }
 
@@ -352,13 +352,7 @@ function parseCSRBytes(bytes: Uint8Array, text: string): ParsedCSR {
 
   const md = forge.md.sha256.create()
   md.update(derStr)
-  const fingerprintSha256 =
-    md
-      .digest()
-      .toHex()
-      .match(/.{1,2}/g)
-      ?.join(':')
-      .toUpperCase() || ''
+  const fingerprintSha256 = formatColonFingerprint(md.digest().toHex())
 
   const pem = isPem ? text.trim() : forge.pki.certificationRequestToPem(rawCsr)
   const derBase64 = forge.util.encode64(derStr)

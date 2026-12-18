@@ -2,7 +2,7 @@ import forge from 'node-forge'
 
 import type { CrlExtension, ParsedCRL, RevokedCertificate } from '@/types'
 
-import { uint8ToBinaryString } from './x509-parser'
+import { formatColonFingerprint, uint8ToBinaryString } from './x509-parser'
 
 export type { CrlExtension, ParsedCRL, RevokedCertificate }
 
@@ -47,13 +47,7 @@ interface ForgePkiWithRdn {
 }
 
 function getSha256Fingerprint(derBytes: string): string {
-  const hex = forge.md.sha256.create().update(derBytes).digest().toHex()
-  return (
-    hex
-      .match(/.{1,2}/g)
-      ?.join(':')
-      .toUpperCase() || hex.toUpperCase()
-  )
+  return formatColonFingerprint(forge.md.sha256.create().update(derBytes).digest().toHex())
 }
 
 function toBytes(val: unknown): string {

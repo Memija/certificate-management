@@ -1,6 +1,9 @@
 import forge from 'node-forge'
 
+import { isValidIpv4, isValidIpv6 } from '@/utils/csr-validation'
+import { downloadTextFile } from '@/utils/file-download'
 import { generateRsaKeyPairAsync } from '@/utils/rsa-key-generator'
+import { buildSubjectAttributes } from '@/utils/x509-parser'
 
 export type KeyGeneratorOutputType = 'csr' | 'self-signed'
 
@@ -82,36 +85,6 @@ export const KEY_GENERATOR_PRESETS: readonly KeyGeneratorPreset[] = [
   },
 ]
 
-function buildSubjectAttributes(subject: KeyGeneratorSubjectInput): forge.pki.CertificateField[] {
-  const attrs: forge.pki.CertificateField[] = []
-  const trimmedCn = subject.cn.trim()
-  const trimmedCountry = subject.country.trim().toUpperCase()
-  const trimmedState = subject.state.trim()
-  const trimmedLocality = subject.locality.trim()
-  const trimmedOrg = subject.org.trim()
-  const trimmedOu = subject.ou.trim()
-
-  if (trimmedCn) {
-    attrs.push({ name: 'commonName', value: trimmedCn })
-  }
-  if (trimmedCountry) {
-    attrs.push({ name: 'countryName', value: trimmedCountry })
-  }
-  if (trimmedState) {
-    attrs.push({ name: 'stateOrProvinceName', value: trimmedState })
-  }
-  if (trimmedLocality) {
-    attrs.push({ name: 'localityName', value: trimmedLocality })
-  }
-  if (trimmedOrg) {
-    attrs.push({ name: 'organizationName', value: trimmedOrg })
-  }
-  if (trimmedOu) {
-    attrs.push({ name: 'organizationalUnitName', value: trimmedOu })
-  }
-  return attrs
-}
-
 export async function generateKeyPairAndOutput(
   subject: KeyGeneratorSubjectInput,
   keySize: number,
@@ -171,7 +144,14 @@ export async function generateKeyPairAndOutput(
       emailCA: true,
       objCA: true,
     },
-    { name: 'subjectAltName', altNames: [{ type: 2, value: trimmedCn }] },
+    {
+      name: 'subjectAltName',
+      altNames: [
+        isValidIpv4(trimmedCn) || isValidIpv6(trimmedCn)
+          ? { type: 7, ip: trimmedCn }
+          : { type: 2, value: trimmedCn },
+      ],
+    },
     { name: 'subjectKeyIdentifier' },
   ])
   cert.sign(keys.privateKey, forge.md.sha256.create())
@@ -183,14 +163,5 @@ export async function generateKeyPairAndOutput(
 }
 
 export function triggerTextDownload(content: string, filename: string, mime: string): void {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  downloadTextFile(content, filename, mime)
 }
