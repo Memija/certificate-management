@@ -12,6 +12,7 @@
   margin-bottom: 1.85rem;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border: 1px solid var(--header-accent-border);
   box-shadow: var(--glass-shadow);

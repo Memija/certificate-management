@@ -4,7 +4,6 @@
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
   --header-height: 68px;
-  --footer-height: 48px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -19,7 +18,6 @@
   --card-bg-hover: rgba(25, 41, 56, 0.85);
   --header-bg: rgba(9, 17, 24, 0.9);
   --sidebar-bg: rgba(9, 17, 24, 0.94);
-  --footer-bg: rgba(9, 17, 24, 0.92);
   --input-bg: #0a141d;
   --input-bg-focus: #0e1b27;
   --border-color: rgba(255, 255, 255, 0.1);
@@ -89,7 +87,6 @@
   --card-bg-hover: #f1f5f9;
   --header-bg: rgba(255, 255, 255, 0.94);
   --sidebar-bg: rgba(255, 255, 255, 0.96);
-  --footer-bg: rgba(248, 250, 252, 0.96);
   --input-bg: #ffffff;
   --input-bg-focus: #ffffff;
   --border-color: rgba(15, 23, 42, 0.14);
@@ -203,9 +200,11 @@ a:hover {
 }
 :is(summary, .btn, [class*='btn-download'], .segmented-tab-btn, .drop-zone) {
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 :is(.glass-panel, .glass-card) {
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   max-width: 100%;
   overflow-wrap: break-word;
@@ -251,7 +250,12 @@ a:hover {
   border-radius: 10px;
   gap: 0.45rem;
   text-decoration: none;
-  transition: all 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
 }
 .btn-primary:hover:not(:disabled) {
   background: linear-gradient(135deg, var(--btn-cta-hover-start), var(--btn-cta-hover-end));
@@ -268,6 +272,9 @@ a:hover {
 }
 .btn-danger {
   background: linear-gradient(135deg, #b91c1c, #991b1b);
+}
+.btn-danger:hover:not(:disabled) {
+  background: linear-gradient(135deg, #991b1b, #7f1d1d);
 }
 :is(.btn-sm, .btn-download, .btn-download-pem, .btn-download-der, .btn-download-pfx) {
   padding: 0.36rem 0.8rem;
@@ -352,6 +359,8 @@ a:hover {
 :is(.form-input, .form-select, .form-textarea):focus:not(:disabled) {
   background: var(--input-bg-focus);
   border-color: var(--accent-color);
+}
+:is(.form-input, .form-select, .form-textarea):focus:not(:focus-visible):not(:disabled) {
   outline: none;
 }
 :is(.btn, .form-input, .form-select, .form-textarea):disabled {
@@ -400,8 +409,10 @@ a:hover {
 }
 :is(.details-value, .metric-card, pre, .code-block) {
   color: var(--text-primary);
-  word-break: break-all;
   min-width: 0;
+}
+:is(.details-value, pre, .code-block) {
+  word-break: break-all;
 }
 .table-responsive {
   width: 100%;

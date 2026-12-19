@@ -10,6 +10,7 @@ import { useAppStore, useThemeStore } from '@/store'
 import type { AppMode } from '@/types'
 import {
   detectSystemLanguage,
+  getUrlLanguageOverride,
   isLanguageCustomized,
   isThemeCustomized,
   normalizeLanguageTag,
@@ -47,6 +48,12 @@ const ExpiryDashboard = lazy(loadExpiryDashboard)
 const CtLogSearch = lazy(loadCtLogSearch)
 const EducationCenter = lazy(loadEducationCenter)
 const NotFoundView = lazy(loadNotFoundView)
+
+const FULL_BLEED_MODES: ReadonlySet<AppMode> = new Set([
+  'trust-store',
+  'crl-inspector',
+  'chain-validator',
+])
 
 const MODE_PRELOADERS: Partial<Record<AppMode, () => Promise<unknown>>> = {
   'trust-store': loadTrustStoreInspector,
@@ -103,11 +110,11 @@ function ActiveModeView({ mode, onNavigate }: ActiveModeViewProps) {
     case 'chain-validator':
       return <ChainValidator onNavigate={onNavigate} />
     case 'key-matcher':
-      return <KeyPairMatcher onNavigate={onNavigate} />
+      return <KeyPairMatcher />
     case 'key-generator':
-      return <KeyGenerator onNavigate={onNavigate} />
+      return <KeyGenerator />
     case 'format-converter':
-      return <FormatConverter onNavigate={onNavigate} />
+      return <FormatConverter />
     case 'tls-scanner':
       return <TlsScanner />
     case 'ocsp-checker':
@@ -115,7 +122,7 @@ function ActiveModeView({ mode, onNavigate }: ActiveModeViewProps) {
     case 'expiry-dashboard':
       return <ExpiryDashboard />
     case 'ct-log-search':
-      return <CtLogSearch onNavigate={onNavigate} />
+      return <CtLogSearch />
     case 'education-center':
       return <EducationCenter onNavigate={onNavigate} />
     case 'secure-boot':
@@ -177,10 +184,13 @@ export function App() {
           return
         }
         const isAutomatedBrowser = typeof navigator !== 'undefined' && Boolean(navigator.webdriver)
-        if (!isLanguageCustomized() && !isAutomatedBrowser) {
+        if (!isLanguageCustomized() && !getUrlLanguageOverride() && !isAutomatedBrowser) {
           const detected = detectSystemLanguage(sys)
-          if (detected && normalizeLanguageTag(i18n.language) !== detected) {
-            void i18n.changeLanguage(detected)
+          const activeLang = normalizeLanguageTag(i18n.resolvedLanguage ?? i18n.language)
+          if (detected && activeLang !== detected) {
+            void i18n.changeLanguage(detected).catch((err: unknown) => {
+              console.warn('Failed to apply detected system language:', err)
+            })
           }
         }
         if (!isThemeCustomized() && !isAutomatedBrowser) {
@@ -202,13 +212,6 @@ export function App() {
     }
   }, [mode, isNotFound])
 
-  const handleModeChange = useCallback(
-    (nextMode: AppMode) => {
-      setMode(nextMode)
-    },
-    [setMode],
-  )
-
   const handleOpenSidebar = useCallback(() => {
     setSidebarOpen(true)
   }, [setSidebarOpen])
@@ -217,13 +220,15 @@ export function App() {
     setSidebarOpen(false)
   }, [setSidebarOpen])
 
+  const isFullBleed = !isNotFound && FULL_BLEED_MODES.has(mode)
+
   return (
     <ToastProvider>
       <div className={styles.appLayout}>
         <AppSidebar
           mode={mode}
           isNotFound={isNotFound}
-          onModeChange={handleModeChange}
+          onModeChange={setMode}
           isOpen={sidebarOpen}
           onClose={handleCloseSidebar}
           onPreloadMode={preloadMode}
@@ -233,6 +238,7 @@ export function App() {
           className={styles.appMainWrapper}
           data-mode={isNotFound ? 'not-found' : mode}
           data-category={activeCategoryId}
+          data-full-bleed={isFullBleed ? 'true' : undefined}
         >
           <AppHeader mode={mode} onOpenSidebar={handleOpenSidebar} />
 
@@ -240,9 +246,9 @@ export function App() {
             <ErrorBoundary key={isNotFound ? 'not-found' : mode} headingLevel="h1">
               <Suspense fallback={<ViewLoadingFallback mode={mode} isNotFound={isNotFound} />}>
                 {isNotFound ? (
-                  <NotFoundView requestedPath={notFoundPath} onNavigate={handleModeChange} />
+                  <NotFoundView requestedPath={notFoundPath} onNavigate={setMode} />
                 ) : (
-                  <ActiveModeView mode={mode} onNavigate={handleModeChange} />
+                  <ActiveModeView mode={mode} onNavigate={setMode} />
                 )}
               </Suspense>
             </ErrorBoundary>

@@ -39,7 +39,11 @@ function bootstrapApp(): void {
   if (initialLanguage === 'en' || i18n.hasResourceBundle(initialLanguage, 'translation')) {
     mount()
   } else {
-    void initialI18nReady.finally(mount)
+    void initialI18nReady
+      .catch((err: unknown) => {
+        console.warn(`Failed to preload locale "${initialLanguage}", falling back to English:`, err)
+      })
+      .finally(mount)
   }
 }
 

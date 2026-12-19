@@ -165,6 +165,7 @@
   border-radius: 8px;
   padding: 1.85rem;
   box-shadow: var(--nf-panel-shadow);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;

@@ -221,6 +221,18 @@ export function isThemeCustomized(): boolean {
   }
 }
 
+export function getUrlLanguageOverride(): SupportedLanguage | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  try {
+    const params = new URLSearchParams(window.location.search)
+    return normalizeLanguageTag(params.get('lng') || params.get('lang'))
+  } catch {
+    return null
+  }
+}
+
 /**
  * Determines the initial language on app startup.
  * Uses the user's explicit selection if they previously customized it in the app;
@@ -228,14 +240,9 @@ export function isThemeCustomized(): boolean {
  */
 export function getInitialLanguage(): SupportedLanguage {
   if (typeof window !== 'undefined') {
-    try {
-      const params = new URLSearchParams(window.location.search)
-      const queryLang = normalizeLanguageTag(params.get('lng') || params.get('lang'))
-      if (queryLang) {
-        return queryLang
-      }
-    } catch {
-      // ignore
+    const queryLang = getUrlLanguageOverride()
+    if (queryLang) {
+      return queryLang
     }
 
     try {

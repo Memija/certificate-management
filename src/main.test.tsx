@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
-import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SupportedLanguage, ThemePreference } from '@/types'
 
@@ -14,13 +14,19 @@ const mockResolveEffectiveTheme = vi.fn<(theme: ThemePreference) => 'dark' | 'li
 
 let mockInitialLanguage: SupportedLanguage = 'en'
 let mockInitialI18nReady: Promise<void> = Promise.resolve()
+let shouldAppThrow = false
 
 vi.mock('react-dom/client', () => ({
   createRoot: mockCreateRoot,
 }))
 
 vi.mock('@/App', () => ({
-  default: () => <div data-testid="app-root" />,
+  default: () => {
+    if (shouldAppThrow) {
+      throw new Error('Fatal root render failure')
+    }
+    return <div data-testid="app-root" />
+  },
 }))
 
 vi.mock('@/i18n', () => ({
@@ -49,11 +55,18 @@ describe('main entry point', () => {
     vi.resetModules()
     vi.clearAllMocks()
     document.body.innerHTML = '<div id="root"></div>'
+    document.documentElement.removeAttribute('data-theme')
     mockInitialLanguage = 'en'
     mockInitialI18nReady = Promise.resolve()
+    shouldAppThrow = false
     mockHasResourceBundle.mockReturnValue(true)
     mockGetInitialThemePreference.mockReturnValue('dark')
     mockResolveEffectiveTheme.mockReturnValue('dark')
+  })
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme')
+    vi.restoreAllMocks()
   })
 
   it('applies initial theme and mounts App inside StrictMode and ErrorBoundary synchronously for English', async () => {
@@ -68,6 +81,20 @@ describe('main entry point', () => {
     const mountedTree = mockRender.mock.calls[0]?.[0] as ReactElement
     render(mountedTree)
     expect(screen.getByTestId('app-root')).toBeInTheDocument()
+  })
+
+  it('wraps App in a root ErrorBoundary that renders an h1 fallback on fatal crashes', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    shouldAppThrow = true
+
+    await import('./main')
+
+    const mountedTree = mockRender.mock.calls[0]?.[0] as ReactElement
+    render(mountedTree)
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getByText('Fatal root render failure')).toBeInTheDocument()
+    errorSpy.mockRestore()
   })
 
   it('waits for initialI18nReady before mounting when non-English bundle is not yet loaded', async () => {
@@ -85,11 +112,29 @@ describe('main entry point', () => {
     expect(mockCreateRoot).not.toHaveBeenCalled()
 
     resolveReady?.()
-    await mockInitialI18nReady
-    await Promise.resolve()
+    await waitFor(() => {
+      expect(mockCreateRoot).toHaveBeenCalledTimes(1)
+      expect(mockRender).toHaveBeenCalledTimes(1)
+    })
+  })
 
-    expect(mockCreateRoot).toHaveBeenCalledTimes(1)
-    expect(mockRender).toHaveBeenCalledTimes(1)
+  it('still mounts cleanly with a warning when initialI18nReady rejects', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mockInitialLanguage = 'pl'
+    mockHasResourceBundle.mockReturnValue(false)
+    mockInitialI18nReady = Promise.reject(new Error('Locale chunk network failure'))
+
+    await import('./main')
+
+    await waitFor(() => {
+      expect(mockCreateRoot).toHaveBeenCalledTimes(1)
+      expect(mockRender).toHaveBeenCalledTimes(1)
+    })
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Failed to preload locale "pl", falling back to English:',
+      expect.any(Error),
+    )
+    warnSpy.mockRestore()
   })
 
   it('throws a descriptive error when the #root element is missing from the DOM', async () => {

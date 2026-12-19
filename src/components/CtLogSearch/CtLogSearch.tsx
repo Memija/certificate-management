@@ -6,7 +6,7 @@ import { Clock, Globe, RefreshCw, Search, Trash2, XCircle } from 'lucide-react'
 import { ModuleHeader, type SamplePresetItem, SamplePresetsBar } from '@/components/shared'
 import { CT_LOG_PRESETS } from '@/data/ct-log-samples'
 import { useActionCooldown } from '@/hooks/useActionCooldown'
-import type { AppMode, CtEntry, CtLogPreset, CtLogProvider } from '@/types'
+import type { CtEntry, CtLogPreset, CtLogProvider } from '@/types'
 import { fetchLocalApiJson } from '@/utils/api-client'
 
 import {
@@ -19,10 +19,6 @@ import {
 import { CtLogResultsTable } from './CtLogResultsTable'
 
 import styles from './CtLogSearch.module.css'
-
-export interface CtLogSearchProps {
-  onNavigate?: (mode: AppMode) => void
-}
 
 interface LocalCtApiResponse {
   data?: CtEntry[]
@@ -37,7 +33,7 @@ function buildDomainTargetKey(rawDomain: string): string | null {
   return normalized || null
 }
 
-export function CtLogSearch(_props: CtLogSearchProps = {}) {
+export function CtLogSearch() {
   const { t } = useTranslation()
   const [domain, setDomain] = useState('')
   const [loading, setLoading] = useState(false)

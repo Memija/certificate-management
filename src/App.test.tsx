@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ALL_APP_MODES, APP_MODE_STORAGE_KEY } from '@/config'
 import i18n from '@/i18n'
 import { useAppStore, useThemeStore } from '@/store'
 import type { AppMode, SystemSettingsPayload } from '@/types'
+import { setUserLanguagePreference, setUserThemePreference } from '@/utils/system-settings'
 
 import App from './App'
 
@@ -23,17 +24,11 @@ vi.mock('@/utils/system-settings', async (importOriginal) => {
 })
 
 vi.mock('@/components/SecureBootInspector', () => ({
-  SecureBootInspector: ({ onNavigate }: { onNavigate?: (mode: AppMode) => void }) => {
+  SecureBootInspector: () => {
     if (shouldSecureBootThrow) {
       throw new Error('Simulated SecureBoot render crash')
     }
-    return (
-      <div data-testid="view-secure-boot">
-        <button type="button" onClick={() => onNavigate?.('chain-validator')}>
-          Navigate to Chain Validator
-        </button>
-      </div>
-    )
+    return <div data-testid="view-secure-boot" />
   },
   default: () => <div data-testid="view-secure-boot" />,
 }))
@@ -113,8 +108,12 @@ vi.mock('@/components/NotFoundView', () => ({
 }))
 
 describe('App root shell', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     shouldSecureBootThrow = false
+    localStorage.clear()
+    delete window.__SYSTEM_SETTINGS__
+    window.history.replaceState(null, '', '/')
+    document.documentElement.setAttribute('data-theme', 'dark')
     mockSyncSystemSettingsFromApi.mockResolvedValue(null)
     useAppStore.setState({
       mode: 'secure-boot',
@@ -123,6 +122,20 @@ describe('App root shell', () => {
       notFoundPath: null,
     })
     useThemeStore.setState({ theme: 'system', effectiveTheme: 'dark' })
+    if (i18n.language !== 'en') {
+      await i18n.changeLanguage('en')
+    }
+  })
+
+  afterEach(async () => {
+    localStorage.clear()
+    delete window.__SYSTEM_SETTINGS__
+    window.history.replaceState(null, '', '/')
+    document.documentElement.removeAttribute('data-theme')
+    if (i18n.language !== 'en') {
+      await i18n.changeLanguage('en')
+    }
+    vi.restoreAllMocks()
   })
 
   it('registers useAppStore on window.__store and renders SecureBootInspector inside a main landmark', () => {
@@ -136,11 +149,12 @@ describe('App root shell', () => {
     expect(screen.getByRole('navigation')).toBeInTheDocument()
   })
 
-  it('renders every AppMode view via window.__store, updates URL/localStorage, and resets main scrollTop', async () => {
+  it('renders every AppMode view via window.__store, toggles data-full-bleed, updates URL/localStorage, and resets main scrollTop', async () => {
     useAppStore.setState({ mode: 'education-center', sidebarOpen: false })
-    render(<App />)
+    const { container } = render(<App />)
     expect(await screen.findByTestId('view-education-center')).toBeInTheDocument()
     const main = screen.getByRole('main')
+    const fullBleedModes = new Set<AppMode>(['trust-store', 'crl-inspector', 'chain-validator'])
 
     for (const targetMode of ALL_APP_MODES) {
       main.scrollTop = 180
@@ -152,6 +166,14 @@ describe('App root shell', () => {
       expect(new URLSearchParams(window.location.search).get('mode')).toBe(targetMode)
       expect(localStorage.getItem(APP_MODE_STORAGE_KEY)).toBe(targetMode)
       expect(main.scrollTop).toBe(0)
+
+      const wrapper = container.querySelector('[data-mode]')
+      expect(wrapper).toHaveAttribute('data-mode', targetMode)
+      if (fullBleedModes.has(targetMode)) {
+        expect(wrapper).toHaveAttribute('data-full-bleed', 'true')
+      } else {
+        expect(wrapper).not.toHaveAttribute('data-full-bleed')
+      }
     }
   })
 
@@ -210,6 +232,9 @@ describe('App root shell', () => {
     const notFoundView = await screen.findByTestId('view-not-found')
     expect(notFoundView).toHaveAttribute('data-path', '/unknown-route?mode=invalid')
     expect(container.querySelector('[aria-current="page"]')).toBeNull()
+    expect(container.querySelector('[data-mode="not-found"]')).not.toHaveAttribute(
+      'data-full-bleed',
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Return Home' }))
     expect(await screen.findByTestId('view-secure-boot')).toBeInTheDocument()
@@ -270,6 +295,39 @@ describe('App root shell', () => {
     })
   })
 
+  it('preserves explicit ?lng= URL override and customized preferences over OS settings sync', async () => {
+    window.history.replaceState(null, '', '/?lng=pl')
+    setUserThemePreference('dark')
+    useThemeStore.setState({ theme: 'dark', effectiveTheme: 'dark' })
+    mockSyncSystemSettingsFromApi.mockResolvedValueOnce({
+      userLanguages: ['de-DE'],
+      colorScheme: 'light',
+    })
+
+    const changeLangSpy = vi.spyOn(i18n, 'changeLanguage')
+    const { unmount } = render(<App />)
+
+    await waitFor(() => {
+      expect(mockSyncSystemSettingsFromApi).toHaveBeenCalled()
+    })
+    expect(changeLangSpy).not.toHaveBeenCalled()
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    unmount()
+
+    // Also respects saved user language customization when URL has no ?lng=
+    window.history.replaceState(null, '', '/')
+    setUserLanguagePreference('en')
+    mockSyncSystemSettingsFromApi.mockResolvedValueOnce({
+      userLanguages: ['de-DE'],
+      colorScheme: 'light',
+    })
+    render(<App />)
+    await waitFor(() => {
+      expect(mockSyncSystemSettingsFromApi).toHaveBeenCalledTimes(2)
+    })
+    expect(changeLangSpy).not.toHaveBeenCalled()
+  })
+
   it('logs a warning without crashing when syncSystemSettingsFromApi rejects', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     mockSyncSystemSettingsFromApi.mockRejectedValueOnce(new Error('API offline'))
@@ -282,13 +340,14 @@ describe('App root shell', () => {
     warnSpy.mockRestore()
   })
 
-  it('isolates view crashes inside ErrorBoundary keyed by mode and recovers on mode switch', async () => {
+  it('isolates view crashes inside ErrorBoundary keyed by mode with an h1 fallback and recovers on mode switch', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     shouldSecureBootThrow = true
 
     render(<App />)
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.getByText('Simulated SecureBoot render crash')).toBeInTheDocument()
 
     act(() => {
@@ -299,14 +358,33 @@ describe('App root shell', () => {
     errorSpy.mockRestore()
   })
 
-  it('logs a warning without crashing when a lazy view chunk preload fails', async () => {
+  it('renders accessible loading status fallback while a lazy view is suspended and handles preload errors', async () => {
     vi.resetModules()
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let resolveDeferredView!: (mod: { default: () => null }) => void
+    const deferredExpiryModule = new Promise<{ default: () => null }>((resolve) => {
+      resolveDeferredView = resolve
+    })
+
+    vi.doMock('@/components/ExpiryDashboard', () => deferredExpiryModule)
     vi.doMock('@/components/CtLogSearch', () => Promise.reject(new Error('Chunk preload failed')))
 
     const { default: IsolatedApp } = await import('./App')
+    const { useAppStore: isolatedStore } = await import('@/store')
     render(<IsolatedApp />)
 
+    // Trigger lazy Suspense fallback
+    act(() => {
+      isolatedStore.getState().setMode('expiry-dashboard')
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(/Expiry Dashboard/i)
+
+    await act(async () => {
+      resolveDeferredView({ default: () => null })
+      await deferredExpiryModule
+    })
+
+    // Trigger preload failure path
     const ctNavBtn = screen.getByRole('button', { name: 'CT Log Search' })
     fireEvent.mouseEnter(ctNavBtn)
 

@@ -4,21 +4,12 @@ import { CheckCircle, FileKey, Hash, Key, Shield, XCircle } from 'lucide-react'
 
 import { ModuleHeader, type SamplePresetItem, SamplePresetsBar } from '@/components/shared'
 import { KEY_MATCHER_PRESETS } from '@/data/key-matcher-samples'
-import type {
-  AppMode,
-  KeyMatcherSamplePreset,
-  PrivateKeyModulusInfo,
-  PublicKeyModulusInfo,
-} from '@/types'
+import type { KeyMatcherSamplePreset, PrivateKeyModulusInfo, PublicKeyModulusInfo } from '@/types'
 import { extractCertOrCsrModulus, extractPrivateKeyModulus } from '@/utils/key-matcher'
 
 import styles from './KeyPairMatcher.module.css'
 
-export interface KeyPairMatcherProps {
-  onNavigate?: (mode: AppMode) => void
-}
-
-export function KeyPairMatcher(_props?: KeyPairMatcherProps) {
+export function KeyPairMatcher() {
   const { t } = useTranslation()
 
   const [certInput, setCertInput] = useState('')

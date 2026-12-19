@@ -4,7 +4,6 @@ import { AlertTriangle, Check, FileKey, RefreshCw, Zap } from 'lucide-react'
 
 import { CountryCodeAutocomplete, ModuleHeader, useToast } from '@/components/shared'
 import { getCountryName, isValidCountryCode } from '@/data/country-codes'
-import type { AppMode } from '@/types'
 import { isOnlyPlaceholderSubject, isPlaceholderValue, validateCsr } from '@/utils/csr-validation'
 
 import {
@@ -16,10 +15,6 @@ import { KeyGeneratorOutputPanel } from './KeyGeneratorOutputPanel'
 import { KeyGeneratorPresetsBar } from './KeyGeneratorPresetsBar'
 
 import styles from './KeyGenerator.module.css'
-
-export interface KeyGeneratorProps {
-  onNavigate?: (mode: AppMode) => void
-}
 
 interface SubjectTextFieldProps {
   id: string
@@ -80,7 +75,7 @@ function SubjectTextField({
   )
 }
 
-export function KeyGenerator(_props?: KeyGeneratorProps) {
+export function KeyGenerator() {
   const { t, i18n } = useTranslation()
   const { showToast } = useToast()
   const generationSeqRef = useRef(0)

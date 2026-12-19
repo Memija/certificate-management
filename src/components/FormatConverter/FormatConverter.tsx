@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, FileArchive, Key, Shield } from 'lucide-react'
 
 import { ModuleHeader, useToast } from '@/components/shared'
-import type { AppMode, PemDerSamplePreset, PfxSamplePreset } from '@/types'
+import type { PemDerSamplePreset, PfxSamplePreset } from '@/types'
 
 import {
   buildPfxArchive,
@@ -27,7 +27,6 @@ import styles from './FormatConverter.module.css'
 
 export interface FormatConverterProps {
   initialMode?: ConvertMode
-  onNavigate?: (mode: AppMode) => void
 }
 
 export function FormatConverter({ initialMode = 'pem-der' }: FormatConverterProps = {}) {

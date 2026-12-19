@@ -19,7 +19,6 @@ const LAYOUT_INVARIANT_TOKENS = new Set([
   '--font-body',
   '--font-mono',
   '--header-height',
-  '--footer-height',
   '--radius-sm',
   '--radius-md',
   '--radius-lg',
@@ -31,19 +30,30 @@ const FOREGROUND_TEXT_TOKENS = [
   '--text-muted',
   '--text-accent',
   '--text-accent-2',
+  '--accent-color',
+  '--accent-hover',
   '--success-color',
   '--danger-color',
   '--warning-color',
   '--info-color',
   '--purple-color',
+  '--blue-color',
   '--cyan-color',
+  '--cat-systemcheck',
+  '--cat-inspectionvalidation',
+  '--cat-keymanagement',
+  '--cat-networkstatus',
+  '--cat-learning',
 ] as const
 
 const SURFACE_TOKENS = [
   '--bg-base',
   '--bg-surface',
   '--bg-secondary',
+  '--surface-bg',
+  '--surface-floating',
   '--glass-bg',
+  '--card-bg',
   '--header-bg',
   '--sidebar-bg',
   '--input-bg',
@@ -54,6 +64,49 @@ const PRIMARY_CTA_SURFACE_TOKENS = [
   '--btn-cta-end',
   '--btn-cta-hover-start',
   '--btn-cta-hover-end',
+] as const
+
+const REQUIRED_GLOBAL_CLASSES = [
+  '.glass-panel',
+  '.glass-card',
+  '.btn',
+  '.btn-primary',
+  '.btn-secondary',
+  '.btn-outline',
+  '.btn-danger',
+  '.btn-sm',
+  '.btn-icon',
+  '.btn-download',
+  '.btn-download-pem',
+  '.btn-download-der',
+  '.btn-download-pfx',
+  '.badge',
+  '.badge-dot',
+  '.badge-success',
+  '.badge-danger',
+  '.badge-warning',
+  '.badge-info',
+  '.badge-purple',
+  '.badge-cyan',
+  '.form-group',
+  '.form-label',
+  '.form-input',
+  '.form-select',
+  '.form-textarea',
+  '.metric-cards-grid',
+  '.metric-card',
+  '.metric-icon-wrap',
+  '.drop-zone',
+  '.details-grid',
+  '.details-label',
+  '.details-value',
+  '.table-responsive',
+  '.segmented-tabs-group',
+  '.segmented-tab-btn',
+  '.mono',
+  '.code-block',
+  '.spin',
+  '.animate-fade-in',
 ] as const
 
 function extractBlock(css: string, selectorPattern: RegExp): string {
@@ -138,14 +191,14 @@ function contrastRatio(colorA: RgbColor, colorB: RgbColor): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-function collectModuleCssFiles(dir: string): string[] {
+function collectCssFiles(dir: string, suffix: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true })
   const files: string[] = []
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name)
     if (entry.isDirectory()) {
-      files.push(...collectModuleCssFiles(fullPath))
-    } else if (entry.name.endsWith('.module.css')) {
+      files.push(...collectCssFiles(fullPath, suffix))
+    } else if (entry.name.endsWith(suffix)) {
       files.push(fullPath)
     }
   }
@@ -158,7 +211,7 @@ describe('index.css design tokens and accessibility guardrails', () => {
   const lightBlock = extractBlock(css, /^\[data-theme='light'\]\s*\{/m)
   const darkTokens = parseTokens(darkBlock)
   const lightTokens = parseTokens(lightBlock)
-  const moduleCssFiles = collectModuleCssFiles(SRC_DIR)
+  const moduleCssFiles = collectCssFiles(SRC_DIR, '.module.css')
 
   it('keeps src/index.css and every *.module.css file in src/ within the 500-line ceiling', () => {
     const indexLineCount = css.split(/\r?\n/).length
@@ -186,6 +239,26 @@ describe('index.css design tokens and accessibility guardrails', () => {
     const actualLightKeys = [...lightTokens.keys()].sort()
 
     expect(actualLightKeys).toEqual(expectedLightKeys)
+  })
+
+  it('ensures every var(--token) referenced across src stylesheets resolves to a declared token', () => {
+    const allCssFiles = [INDEX_CSS_PATH, ...moduleCssFiles]
+    const missingRefs: string[] = []
+
+    for (const cssPath of allCssFiles) {
+      const content = fs.readFileSync(cssPath, 'utf-8')
+      const localDecls = new Set(
+        [...content.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((match) => match[1]),
+      )
+      for (const match of content.matchAll(/var\(\s*(--[a-z0-9-]+)\s*(?:,|\))/gi)) {
+        const token = match[1]
+        if (!darkTokens.has(token) && !localDecls.has(token)) {
+          missingRefs.push(`${path.relative(SRC_DIR, cssPath)} -> ${token}`)
+        }
+      }
+    }
+
+    expect(missingRefs).toEqual([])
   })
 
   it.each([
@@ -222,20 +295,42 @@ describe('index.css design tokens and accessibility guardrails', () => {
     },
   )
 
-  it('includes focus-visible, prefers-reduced-motion, and proper vendor prefix order', () => {
+  it('includes required global classes, keyboard focus preservation, reduced motion, and proper vendor prefix order', () => {
+    for (const cls of REQUIRED_GLOBAL_CLASSES) {
+      expect(css, `Missing global primitive class "${cls}"`).toContain(cls)
+    }
+
     expect(css).toContain(':focus-visible')
+    expect(css).toContain(':focus:not(:focus-visible):not(:disabled)')
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
     expect(css).toMatch(/-webkit-text-size-adjust:\s*100%;\s*\r?\n\s*text-size-adjust:\s*100%;/)
 
-    const lines = css.split(/\r?\n/)
-    for (let i = 0; i < lines.length - 1; i++) {
-      const current = lines[i].trim()
-      const next = lines[i + 1].trim()
-      if (current.startsWith('user-select:')) {
-        expect(next.startsWith('-webkit-user-select:')).toBe(false)
-      }
-      if (current.startsWith('text-size-adjust:')) {
-        expect(next.startsWith('-webkit-text-size-adjust:')).toBe(false)
+    const allCssFiles = [INDEX_CSS_PATH, ...moduleCssFiles]
+    for (const cssPath of allCssFiles) {
+      const relativePath = path.relative(SRC_DIR, cssPath)
+      const lines = fs.readFileSync(cssPath, 'utf-8').split(/\r?\n/)
+      for (let i = 0; i < lines.length; i++) {
+        const current = lines[i].trim()
+        const prev = i > 0 ? lines[i - 1].trim() : ''
+        const next = i < lines.length - 1 ? lines[i + 1].trim() : ''
+
+        if (current.startsWith('user-select:')) {
+          expect(
+            prev.startsWith('-webkit-user-select:'),
+            `${relativePath}:${i + 1} must declare -webkit-user-select immediately before user-select`,
+          ).toBe(true)
+          expect(next.startsWith('-webkit-user-select:')).toBe(false)
+        }
+        if (current.startsWith('backdrop-filter:')) {
+          expect(
+            prev.startsWith('-webkit-backdrop-filter:'),
+            `${relativePath}:${i + 1} must declare -webkit-backdrop-filter immediately before backdrop-filter`,
+          ).toBe(true)
+          expect(next.startsWith('-webkit-backdrop-filter:')).toBe(false)
+        }
+        if (current.startsWith('text-size-adjust:')) {
+          expect(next.startsWith('-webkit-text-size-adjust:')).toBe(false)
+        }
       }
     }
   })
