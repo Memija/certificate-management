@@ -1,5 +1,8 @@
 import forge from 'node-forge'
 
+import { binaryStringToBytes } from '../file-download'
+import { formatColonFingerprint } from '../x509-parser'
+
 // Pre-generated RSA keypair PEM for instant, deterministic in-browser X.509 certificate synthesis
 const FALLBACK_PRIVATE_KEY_PEM = `-----BEGIN RSA PRIVATE KEY-----
 MIICWwIBAAKBgQDHKYzylCLkey4dZxjBZig8t0ZPMWbj91dnG5wg9e0cjvEOz1Gw
@@ -109,10 +112,7 @@ export function buildDerAndPemCert(spec: SynthCertSpec): SynthesizedCert {
   const derByteStr = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes()
   const certB64 = forge.util.encode64(derByteStr)
 
-  const derBytes = new Uint8Array(derByteStr.length)
-  for (let i = 0; i < derByteStr.length; i++) {
-    derBytes[i] = derByteStr.charCodeAt(i)
-  }
+  const derBytes = binaryStringToBytes(derByteStr)
 
   const sha1Hex = forge.md.sha1.create().update(derByteStr).digest().toHex().toUpperCase()
   const sha256Hex = forge.md.sha256.create().update(derByteStr).digest().toHex().toUpperCase()
@@ -122,7 +122,7 @@ export function buildDerAndPemCert(spec: SynthCertSpec): SynthesizedCert {
     pem,
     certB64,
     thumbprintSha1: sha1Hex,
-    fingerprintSha1Colon: sha1Hex.match(/.{1,2}/g)?.join(':') || sha1Hex,
-    fingerprintSha256Colon: sha256Hex.match(/.{1,2}/g)?.join(':') || sha256Hex,
+    fingerprintSha1Colon: formatColonFingerprint(sha1Hex),
+    fingerprintSha256Colon: formatColonFingerprint(sha256Hex),
   }
 }

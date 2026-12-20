@@ -10,7 +10,24 @@ interface ForgeSkiExtension {
   value?: string
 }
 
+interface SampleCertOptions {
+  serialPrefix: string
+  publicKey: forge.pki.rsa.PublicKey
+  signingKey: forge.pki.rsa.PrivateKey
+  subject: forge.pki.CertificateField[]
+  issuer: forge.pki.CertificateField[]
+  notBefore: Date
+  notAfter: Date
+  isCA: boolean
+  authorityKeyId?: string
+  sanDns?: string[]
+  includeClientAuth?: boolean
+}
+
+const DAY_MS = 24 * 3600 * 1000
 const cachedKeyPool: forge.pki.rsa.KeyPair[] = []
+const chainCache = new Map<string, ParsedCertificate[]>()
+let cachedDayKey = ''
 
 function getPooledKeyPair(index: number): forge.pki.rsa.KeyPair {
   while (cachedKeyPool.length <= index) {
@@ -19,48 +36,89 @@ function getPooledKeyPair(index: number): forge.pki.rsa.KeyPair {
   return cachedKeyPool[index]
 }
 
-const chainCache = new Map<string, ParsedCertificate[]>()
+function makeSubject(cn: string, org: string): forge.pki.CertificateField[] {
+  return [
+    { name: 'commonName', value: cn },
+    { name: 'organizationName', value: org },
+    { name: 'countryName', value: 'US' },
+  ]
+}
+
+function signSampleCert(opts: SampleCertOptions): {
+  cert: forge.pki.Certificate
+  pem: string
+  skiValue: string | undefined
+} {
+  const cert = forge.pki.createCertificate()
+  cert.publicKey = opts.publicKey
+  cert.serialNumber = opts.serialPrefix + forge.util.bytesToHex(forge.random.getBytesSync(8))
+  cert.validity.notBefore = opts.notBefore
+  cert.validity.notAfter = opts.notAfter
+  cert.setSubject(opts.subject)
+  cert.setIssuer(opts.issuer)
+
+  const extensions: Record<string, unknown>[] = opts.isCA
+    ? [
+        { name: 'basicConstraints', cA: true, critical: true },
+        { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
+        { name: 'subjectKeyIdentifier' },
+      ]
+    : [
+        { name: 'basicConstraints', cA: false, critical: true },
+        { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true },
+        {
+          name: 'extKeyUsage',
+          serverAuth: true,
+          ...(opts.includeClientAuth ? { clientAuth: true } : {}),
+        },
+        ...(opts.sanDns && opts.sanDns.length > 0
+          ? [{ name: 'subjectAltName', altNames: opts.sanDns.map((d) => ({ type: 2, value: d })) }]
+          : []),
+        { name: 'subjectKeyIdentifier' },
+      ]
+
+  if (opts.authorityKeyId) {
+    extensions.push({ name: 'authorityKeyIdentifier', keyIdentifier: opts.authorityKeyId })
+  }
+
+  cert.setExtensions(extensions)
+  cert.sign(opts.signingKey, forge.md.sha256.create())
+
+  const ski = cert.getExtension('subjectKeyIdentifier') as ForgeSkiExtension | null
+  return { cert, pem: forge.pki.certificateToPem(cert), skiValue: ski?.value }
+}
 
 export function createCryptographicChain(preset: ChainPreset): ParsedCertificate[] {
   const dayKey = new Date().toISOString().slice(0, 10)
-  const cacheKey = `${preset}:${dayKey}`
-  const cached = chainCache.get(cacheKey)
+  if (cachedDayKey !== dayKey) {
+    chainCache.clear()
+    cachedDayKey = dayKey
+  }
+
+  const cached = chainCache.get(preset)
   if (cached) {
     return cached.map((c) => ({ ...c, purposes: [...c.purposes], extensions: [...c.extensions] }))
   }
 
   const built = buildChainUncached(preset)
-  chainCache.set(cacheKey, built)
+  chainCache.set(preset, built)
   return built.map((c) => ({ ...c, purposes: [...c.purposes], extensions: [...c.extensions] }))
 }
 
 function buildChainUncached(preset: ChainPreset): ParsedCertificate[] {
+  const now = Date.now()
   const rootKeys = getPooledKeyPair(0)
-  const now = new Date()
-  const rootNotBefore = new Date(now.getTime() - 365 * 24 * 3600 * 1000)
-  const rootNotAfter = new Date(now.getTime() + 10 * 365 * 24 * 3600 * 1000)
-
-  const rootCert = forge.pki.createCertificate()
-  rootCert.publicKey = rootKeys.publicKey
-  rootCert.serialNumber = '01' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-  rootCert.validity.notBefore = rootNotBefore
-  rootCert.validity.notAfter = rootNotAfter
-
-  const rootAttrs = [
-    { name: 'commonName', value: 'CyberTrust Global Root CA R1' },
-    { name: 'organizationName', value: 'CyberTrust Global Authority' },
-    { name: 'countryName', value: 'US' },
-  ]
-  rootCert.setSubject(rootAttrs)
-  rootCert.setIssuer(rootAttrs)
-  rootCert.setExtensions([
-    { name: 'basicConstraints', cA: true, critical: true },
-    { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
-    { name: 'subjectKeyIdentifier' },
-  ])
-  rootCert.sign(rootKeys.privateKey, forge.md.sha256.create())
-
-  const rootPem = forge.pki.certificateToPem(rootCert)
+  const rootAttrs = makeSubject('CyberTrust Global Root CA R1', 'CyberTrust Global Authority')
+  const root = signSampleCert({
+    serialPrefix: '01',
+    publicKey: rootKeys.publicKey,
+    signingKey: rootKeys.privateKey,
+    subject: rootAttrs,
+    issuer: rootAttrs,
+    notBefore: new Date(now - 365 * DAY_MS),
+    notAfter: new Date(now + 10 * 365 * DAY_MS),
+    isCA: true,
+  })
 
   if (
     preset === '3-tier-web' ||
@@ -69,228 +127,144 @@ function buildChainUncached(preset: ChainPreset): ParsedCertificate[] {
     preset === 'invalid-signature'
   ) {
     const interKeys = getPooledKeyPair(1)
-    const interCert = forge.pki.createCertificate()
-    interCert.publicKey = interKeys.publicKey
-    interCert.serialNumber = '02' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-    interCert.validity.notBefore = new Date(now.getTime() - 60 * 24 * 3600 * 1000)
-    interCert.validity.notAfter = new Date(now.getTime() + 5 * 365 * 24 * 3600 * 1000)
+    const interAttrs = makeSubject('CyberTrust TLS Issuing CA 1A', 'CyberTrust Global Authority')
+    const inter = signSampleCert({
+      serialPrefix: '02',
+      publicKey: interKeys.publicKey,
+      signingKey: rootKeys.privateKey,
+      subject: interAttrs,
+      issuer: rootAttrs,
+      notBefore: new Date(now - 60 * DAY_MS),
+      notAfter: new Date(now + 5 * 365 * DAY_MS),
+      isCA: true,
+      authorityKeyId: root.skiValue,
+    })
 
-    const interAttrs = [
-      { name: 'commonName', value: 'CyberTrust TLS Issuing CA 1A' },
-      { name: 'organizationName', value: 'CyberTrust Global Authority' },
-      { name: 'countryName', value: 'US' },
-    ]
-    interCert.setSubject(interAttrs)
-    interCert.setIssuer(rootAttrs)
-    const rootSki = rootCert.getExtension('subjectKeyIdentifier') as ForgeSkiExtension | null
-    interCert.setExtensions([
-      { name: 'basicConstraints', cA: true, critical: true },
-      { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
-      { name: 'subjectKeyIdentifier' },
-      { name: 'authorityKeyIdentifier', keyIdentifier: rootSki?.value },
-    ])
-    interCert.sign(rootKeys.privateKey, forge.md.sha256.create())
-    const interPem = forge.pki.certificateToPem(interCert)
-
-    const leafKeys = getPooledKeyPair(2)
-    const leafCert = forge.pki.createCertificate()
-    leafCert.publicKey = leafKeys.publicKey
-    leafCert.serialNumber = '03' + forge.util.bytesToHex(forge.random.getBytesSync(8))
     const isExpiredPreset = preset === 'expired-chain'
-    leafCert.validity.notBefore = new Date(
-      now.getTime() - (isExpiredPreset ? 400 : 10) * 24 * 3600 * 1000,
-    )
-    leafCert.validity.notAfter = new Date(
-      now.getTime() + (isExpiredPreset ? -30 : 355) * 24 * 3600 * 1000,
-    )
-
     const leafCn = isExpiredPreset
       ? 'expired.cloudsecurity.io'
       : preset === 'invalid-signature'
         ? 'tampered.cloudsecurity.io'
         : '*.cloudsecurity.io'
-    const leafAttrs = [
-      { name: 'commonName', value: leafCn },
-      { name: 'organizationName', value: 'Cloud Security Systems Corp' },
-      { name: 'countryName', value: 'US' },
-    ]
-    leafCert.setSubject(leafAttrs)
-    leafCert.setIssuer(interAttrs)
-    leafCert.setExtensions([
-      { name: 'basicConstraints', cA: false, critical: true },
-      { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true },
-      { name: 'extKeyUsage', serverAuth: true, clientAuth: true },
-      {
-        name: 'subjectAltName',
-        altNames: isExpiredPreset
-          ? [{ type: 2, value: 'expired.cloudsecurity.io' }]
-          : preset === 'invalid-signature'
-            ? [{ type: 2, value: 'tampered.cloudsecurity.io' }]
-            : [
-                { type: 2, value: 'cloudsecurity.io' },
-                { type: 2, value: '*.cloudsecurity.io' },
-                { type: 2, value: 'api.cloudsecurity.io' },
-              ],
-      },
-      { name: 'subjectKeyIdentifier' },
-    ])
-    const signingKey =
-      preset === 'invalid-signature' ? getPooledKeyPair(4).privateKey : interKeys.privateKey
-    leafCert.sign(signingKey, forge.md.sha256.create())
-    const leafPem = forge.pki.certificateToPem(leafCert)
+    const leafSans = isExpiredPreset
+      ? ['expired.cloudsecurity.io']
+      : preset === 'invalid-signature'
+        ? ['tampered.cloudsecurity.io']
+        : ['cloudsecurity.io', '*.cloudsecurity.io', 'api.cloudsecurity.io']
 
-    if (preset === 'broken-intermediate') {
-      return parsePemToCerts(`${rootPem}\n${leafPem}`)
-    }
+    const leaf = signSampleCert({
+      serialPrefix: '03',
+      publicKey: getPooledKeyPair(2).publicKey,
+      signingKey:
+        preset === 'invalid-signature' ? getPooledKeyPair(4).privateKey : interKeys.privateKey,
+      subject: makeSubject(leafCn, 'Cloud Security Systems Corp'),
+      issuer: interAttrs,
+      notBefore: new Date(now - (isExpiredPreset ? 400 : 10) * DAY_MS),
+      notAfter: new Date(now + (isExpiredPreset ? -30 : 355) * DAY_MS),
+      isCA: false,
+      authorityKeyId: inter.skiValue,
+      sanDns: leafSans,
+      includeClientAuth: true,
+    })
 
-    return parsePemToCerts(`${rootPem}\n${interPem}\n${leafPem}`)
+    return preset === 'broken-intermediate'
+      ? parsePemToCerts(`${root.pem}\n${leaf.pem}`)
+      : parsePemToCerts(`${root.pem}\n${inter.pem}\n${leaf.pem}`)
   }
 
   if (preset === '4-tier-enterprise') {
     const policyKeys = getPooledKeyPair(1)
-    const policyCert = forge.pki.createCertificate()
-    policyCert.publicKey = policyKeys.publicKey
-    policyCert.serialNumber = '02' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-    policyCert.validity.notBefore = new Date(now.getTime() - 120 * 24 * 3600 * 1000)
-    policyCert.validity.notAfter = new Date(now.getTime() + 8 * 365 * 24 * 3600 * 1000)
-
-    const policyAttrs = [
-      { name: 'commonName', value: 'CyberTrust Enterprise Policy CA' },
-      { name: 'organizationName', value: 'CyberTrust Global Authority' },
-      { name: 'countryName', value: 'US' },
-    ]
-    policyCert.setSubject(policyAttrs)
-    policyCert.setIssuer(rootAttrs)
-    policyCert.setExtensions([
-      { name: 'basicConstraints', cA: true, critical: true },
-      { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
-      { name: 'subjectKeyIdentifier' },
-    ])
-    policyCert.sign(rootKeys.privateKey, forge.md.sha256.create())
-    const policyPem = forge.pki.certificateToPem(policyCert)
+    const policyAttrs = makeSubject(
+      'CyberTrust Enterprise Policy CA',
+      'CyberTrust Global Authority',
+    )
+    const policy = signSampleCert({
+      serialPrefix: '02',
+      publicKey: policyKeys.publicKey,
+      signingKey: rootKeys.privateKey,
+      subject: policyAttrs,
+      issuer: rootAttrs,
+      notBefore: new Date(now - 120 * DAY_MS),
+      notAfter: new Date(now + 8 * 365 * DAY_MS),
+      isCA: true,
+      authorityKeyId: root.skiValue,
+    })
 
     const issueKeys = getPooledKeyPair(2)
-    const issueCert = forge.pki.createCertificate()
-    issueCert.publicKey = issueKeys.publicKey
-    issueCert.serialNumber = '03' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-    issueCert.validity.notBefore = new Date(now.getTime() - 30 * 24 * 3600 * 1000)
-    issueCert.validity.notAfter = new Date(now.getTime() + 3 * 365 * 24 * 3600 * 1000)
+    const issueAttrs = makeSubject(
+      'CyberTrust North America Issuing CA 2',
+      'CyberTrust Global Authority',
+    )
+    const issue = signSampleCert({
+      serialPrefix: '03',
+      publicKey: issueKeys.publicKey,
+      signingKey: policyKeys.privateKey,
+      subject: issueAttrs,
+      issuer: policyAttrs,
+      notBefore: new Date(now - 30 * DAY_MS),
+      notAfter: new Date(now + 3 * 365 * DAY_MS),
+      isCA: true,
+      authorityKeyId: policy.skiValue,
+    })
 
-    const issueAttrs = [
-      { name: 'commonName', value: 'CyberTrust North America Issuing CA 2' },
-      { name: 'organizationName', value: 'CyberTrust Global Authority' },
-      { name: 'countryName', value: 'US' },
-    ]
-    issueCert.setSubject(issueAttrs)
-    issueCert.setIssuer(policyAttrs)
-    issueCert.setExtensions([
-      { name: 'basicConstraints', cA: true, critical: true },
-      { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
-      { name: 'subjectKeyIdentifier' },
-    ])
-    issueCert.sign(policyKeys.privateKey, forge.md.sha256.create())
-    const issuePem = forge.pki.certificateToPem(issueCert)
+    const server = signSampleCert({
+      serialPrefix: '04',
+      publicKey: getPooledKeyPair(3).publicKey,
+      signingKey: issueKeys.privateKey,
+      subject: makeSubject('identity.secure-enterprise.net', 'Secure Enterprise Identity Ltd'),
+      issuer: issueAttrs,
+      notBefore: new Date(now - 5 * DAY_MS),
+      notAfter: new Date(now + 360 * DAY_MS),
+      isCA: false,
+      authorityKeyId: issue.skiValue,
+      sanDns: ['identity.secure-enterprise.net', 'auth.secure-enterprise.net'],
+      includeClientAuth: true,
+    })
 
-    const serverKeys = getPooledKeyPair(3)
-    const serverCert = forge.pki.createCertificate()
-    serverCert.publicKey = serverKeys.publicKey
-    serverCert.serialNumber = '04' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-    serverCert.validity.notBefore = new Date(now.getTime() - 5 * 24 * 3600 * 1000)
-    serverCert.validity.notAfter = new Date(now.getTime() + 360 * 24 * 3600 * 1000)
-
-    const serverAttrs = [
-      { name: 'commonName', value: 'identity.secure-enterprise.net' },
-      { name: 'organizationName', value: 'Secure Enterprise Identity Ltd' },
-      { name: 'countryName', value: 'US' },
-    ]
-    serverCert.setSubject(serverAttrs)
-    serverCert.setIssuer(issueAttrs)
-    serverCert.setExtensions([
-      { name: 'basicConstraints', cA: false, critical: true },
-      { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true },
-      { name: 'extKeyUsage', serverAuth: true, clientAuth: true },
-      {
-        name: 'subjectAltName',
-        altNames: [
-          { type: 2, value: 'identity.secure-enterprise.net' },
-          { type: 2, value: 'auth.secure-enterprise.net' },
-        ],
-      },
-    ])
-    serverCert.sign(issueKeys.privateKey, forge.md.sha256.create())
-    const serverPem = forge.pki.certificateToPem(serverCert)
-
-    return parsePemToCerts(`${rootPem}\n${policyPem}\n${issuePem}\n${serverPem}`)
+    return parsePemToCerts(`${root.pem}\n${policy.pem}\n${issue.pem}\n${server.pem}`)
   }
 
   // Multi-leaf branch
   const interKeys = getPooledKeyPair(1)
-  const interCert = forge.pki.createCertificate()
-  interCert.publicKey = interKeys.publicKey
-  interCert.serialNumber = '02' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-  interCert.validity.notBefore = new Date(now.getTime() - 40 * 24 * 3600 * 1000)
-  interCert.validity.notAfter = new Date(now.getTime() + 4 * 365 * 24 * 3600 * 1000)
+  const interAttrs = makeSubject('CyberTrust Multi-Service CA', 'CyberTrust Global Authority')
+  const inter = signSampleCert({
+    serialPrefix: '02',
+    publicKey: interKeys.publicKey,
+    signingKey: rootKeys.privateKey,
+    subject: interAttrs,
+    issuer: rootAttrs,
+    notBefore: new Date(now - 40 * DAY_MS),
+    notAfter: new Date(now + 4 * 365 * DAY_MS),
+    isCA: true,
+    authorityKeyId: root.skiValue,
+  })
 
-  const interAttrs = [
-    { name: 'commonName', value: 'CyberTrust Multi-Service CA' },
-    { name: 'organizationName', value: 'CyberTrust Global Authority' },
-    { name: 'countryName', value: 'US' },
-  ]
-  interCert.setSubject(interAttrs)
-  interCert.setIssuer(rootAttrs)
-  interCert.setExtensions([
-    { name: 'basicConstraints', cA: true, critical: true },
-    { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
-    { name: 'subjectKeyIdentifier' },
-  ])
-  interCert.sign(rootKeys.privateKey, forge.md.sha256.create())
-  const interPem = forge.pki.certificateToPem(interCert)
+  const leaf1 = signSampleCert({
+    serialPrefix: '03',
+    publicKey: getPooledKeyPair(2).publicKey,
+    signingKey: interKeys.privateKey,
+    subject: makeSubject('app.cybercloud.io', 'CyberCloud SaaS'),
+    issuer: interAttrs,
+    notBefore: new Date(now - 2 * DAY_MS),
+    notAfter: new Date(now + 363 * DAY_MS),
+    isCA: false,
+    authorityKeyId: inter.skiValue,
+    sanDns: ['app.cybercloud.io'],
+  })
 
-  const leaf1Keys = getPooledKeyPair(2)
-  const leaf1Cert = forge.pki.createCertificate()
-  leaf1Cert.publicKey = leaf1Keys.publicKey
-  leaf1Cert.serialNumber = '03' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-  leaf1Cert.validity.notBefore = new Date(now.getTime() - 2 * 24 * 3600 * 1000)
-  leaf1Cert.validity.notAfter = new Date(now.getTime() + 363 * 24 * 3600 * 1000)
+  const leaf2 = signSampleCert({
+    serialPrefix: '04',
+    publicKey: getPooledKeyPair(3).publicKey,
+    signingKey: interKeys.privateKey,
+    subject: makeSubject('api.cybercloud.io', 'CyberCloud SaaS'),
+    issuer: interAttrs,
+    notBefore: new Date(now - 3 * DAY_MS),
+    notAfter: new Date(now + 362 * DAY_MS),
+    isCA: false,
+    authorityKeyId: inter.skiValue,
+    sanDns: ['api.cybercloud.io'],
+    includeClientAuth: true,
+  })
 
-  const leaf1Attrs = [
-    { name: 'commonName', value: 'app.cybercloud.io' },
-    { name: 'organizationName', value: 'CyberCloud SaaS' },
-    { name: 'countryName', value: 'US' },
-  ]
-  leaf1Cert.setSubject(leaf1Attrs)
-  leaf1Cert.setIssuer(interAttrs)
-  leaf1Cert.setExtensions([
-    { name: 'basicConstraints', cA: false, critical: true },
-    { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true },
-    { name: 'extKeyUsage', serverAuth: true },
-    { name: 'subjectAltName', altNames: [{ type: 2, value: 'app.cybercloud.io' }] },
-  ])
-  leaf1Cert.sign(interKeys.privateKey, forge.md.sha256.create())
-  const leaf1Pem = forge.pki.certificateToPem(leaf1Cert)
-
-  const leaf2Keys = getPooledKeyPair(3)
-  const leaf2Cert = forge.pki.createCertificate()
-  leaf2Cert.publicKey = leaf2Keys.publicKey
-  leaf2Cert.serialNumber = '04' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-  leaf2Cert.validity.notBefore = new Date(now.getTime() - 3 * 24 * 3600 * 1000)
-  leaf2Cert.validity.notAfter = new Date(now.getTime() + 362 * 24 * 3600 * 1000)
-
-  const leaf2Attrs = [
-    { name: 'commonName', value: 'api.cybercloud.io' },
-    { name: 'organizationName', value: 'CyberCloud SaaS' },
-    { name: 'countryName', value: 'US' },
-  ]
-  leaf2Cert.setSubject(leaf2Attrs)
-  leaf2Cert.setIssuer(interAttrs)
-  leaf2Cert.setExtensions([
-    { name: 'basicConstraints', cA: false, critical: true },
-    { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true },
-    { name: 'extKeyUsage', serverAuth: true, clientAuth: true },
-    { name: 'subjectAltName', altNames: [{ type: 2, value: 'api.cybercloud.io' }] },
-  ])
-  leaf2Cert.sign(interKeys.privateKey, forge.md.sha256.create())
-  const leaf2Pem = forge.pki.certificateToPem(leaf2Cert)
-
-  return parsePemToCerts(`${rootPem}\n${interPem}\n${leaf1Pem}\n${leaf2Pem}`)
+  return parsePemToCerts(`${root.pem}\n${inter.pem}\n${leaf1.pem}\n${leaf2.pem}`)
 }

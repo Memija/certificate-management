@@ -14,9 +14,11 @@ describe('file-download utilities', () => {
     vi.restoreAllMocks()
   })
 
-  it('sanitizes unsafe filename characters and falls back cleanly', () => {
-    expect(sanitizeFilename('  *.example.com / prod  ')).toBe('.example.com_prod')
+  it('sanitizes unsafe filename characters, strips leading/trailing dots, and falls back cleanly', () => {
+    expect(sanitizeFilename('  *.example.com / prod  ')).toBe('example.com_prod')
     expect(sanitizeFilename('my-cert_01.pem')).toBe('my-cert_01.pem')
+    expect(sanitizeFilename('..')).toBe('certificate')
+    expect(sanitizeFilename('...')).toBe('certificate')
     expect(sanitizeFilename('***///   ', 'fallback-cert')).toBe('fallback-cert')
     expect(sanitizeFilename('')).toBe('certificate')
   })

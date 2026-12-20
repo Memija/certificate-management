@@ -7,7 +7,7 @@ export function sanitizeFilename(raw: string, fallback = 'certificate'): string 
     .trim()
     .replace(/[^a-zA-Z0-9._-]/g, '_')
     .replace(/_+/g, '_')
-    .replace(/^_+|_+$/g, '')
+    .replace(/^[._]+|[._]+$/g, '')
   return cleaned || fallback
 }
 

@@ -101,11 +101,15 @@ function assertNotCertOrCsrAsn1(asn1: forge.asn1.Asn1): void {
 }
 
 function parseAsn1TimeNode(node: forge.asn1.Asn1): string {
-  const dateObj =
-    node.type === forge.asn1.Type.UTCTIME
-      ? forge.asn1.utcTimeToDate(toBytes(node.value))
-      : forge.asn1.generalizedTimeToDate(toBytes(node.value))
-  return dateObj ? dateObj.toISOString() : ''
+  try {
+    const dateObj =
+      node.type === forge.asn1.Type.UTCTIME
+        ? forge.asn1.utcTimeToDate(toBytes(node.value))
+        : forge.asn1.generalizedTimeToDate(toBytes(node.value))
+    return dateObj && !Number.isNaN(dateObj.getTime()) ? dateObj.toISOString() : ''
+  } catch {
+    return ''
+  }
 }
 
 function parseEntryReason(entryExtsNode: forge.asn1.Asn1): string {
@@ -167,7 +171,7 @@ function parseSingleCrlExtension(ext: forge.asn1.Asn1): CrlExtension | null {
     const inner = forge.asn1.fromDer(valBytes)
     if (extOid === '2.5.29.20') {
       const numHex = forge.util.bytesToHex(toBytes(inner.value))
-      valStr = numHex.length > 0 ? parseInt(numHex, 16).toString() : '0'
+      valStr = numHex.length > 0 ? BigInt(`0x${numHex}`).toString() : '0'
     } else {
       valStr =
         forge.util
@@ -225,6 +229,9 @@ export function parseDerCrl(derBytes: string): ParsedCRL {
   }
 
   idx += 1 // Skip signature AlgorithmIdentifier
+  if (idx + 1 >= tbs.value.length) {
+    throw new Error('ERR_INVALID_FORMAT')
+  }
   const issuerAsn1 = tbs.value[idx]
   idx += 1
 

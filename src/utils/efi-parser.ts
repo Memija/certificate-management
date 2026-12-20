@@ -47,7 +47,7 @@ function readGuid(view: DataView, offset: number): string {
 }
 
 function toHexString(byteArray: Uint8Array): string {
-  return Array.from(byteArray, (byte) => ('0' + (byte & 0xff).toString(16)).slice(-2)).join('')
+  return Array.from(byteArray, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export function parseEfiSignatureLists(buffer: ArrayBuffer): EfiSignatureList[] {

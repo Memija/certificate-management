@@ -91,7 +91,7 @@ export function isPlaceholderValue(
     return false
   }
   let clean = value.trim().toLowerCase()
-  clean = clean.replace(/^(e\.g\.|z\.\s*b\.|npr\.|np\.|mis\.)\s*/i, '')
+  clean = clean.replace(/^(e\.g\.|z\.\s*b\.|npr\.|нпр\.|np\.|mis\.)\s*/i, '')
   if (!clean) {
     return false
   }
@@ -134,6 +134,56 @@ export function isOnlyPlaceholderSubject(subject: CsrValidationSubject): boolean
   return nonCnFields.every(([field, val]) => !val.trim() || isPlaceholderValue(field, val))
 }
 
+type PlaceholderField = 'cn' | 'org' | 'ou' | 'locality' | 'state'
+
+interface PlaceholderRuleSpec {
+  field: PlaceholderField
+  errorKey: string
+  errorFallback: string
+  warningKey?: string
+  warningFallback?: string
+}
+
+const PLACEHOLDER_RULES: readonly PlaceholderRuleSpec[] = [
+  {
+    field: 'cn',
+    errorKey: 'app.csr.validation.placeholderCn',
+    errorFallback:
+      'Generic placeholder detected for Common Name ("{{value}}"). Please provide a real domain or identity.',
+  },
+  {
+    field: 'locality',
+    errorKey: 'app.csr.validation.placeholderLoc',
+    errorFallback:
+      'Generic placeholder detected for City ("{{value}}"). Please provide a real locality name or leave blank.',
+    warningKey: 'app.csr.validation.placeholderLocWarning',
+    warningFallback:
+      'City contains generic placeholder value ("{{value}}"). Real geographic details are recommended for production CSRs.',
+  },
+  {
+    field: 'org',
+    errorKey: 'app.csr.validation.placeholderOrg',
+    errorFallback:
+      'Generic placeholder detected for Organization ("{{value}}"). Please provide a real organization name or leave blank.',
+    warningKey: 'app.csr.validation.placeholderOrgWarning',
+    warningFallback: 'Organization contains generic placeholder value ("{{value}}").',
+  },
+  {
+    field: 'ou',
+    errorKey: 'app.csr.validation.placeholderOu',
+    errorFallback:
+      'Generic placeholder detected for Organizational Unit ("{{value}}"). Please provide a real unit name or leave blank.',
+  },
+  {
+    field: 'state',
+    errorKey: 'app.csr.validation.placeholderState',
+    errorFallback:
+      'Generic placeholder detected for State ("{{value}}"). Please provide a real state/province or leave blank.',
+    warningKey: 'app.csr.validation.placeholderStateWarning',
+    warningFallback: 'State contains generic placeholder value ("{{value}}").',
+  },
+]
+
 function applyPlaceholderRules(
   subject: CsrValidationSubject,
   options: CsrValidationOptions,
@@ -142,58 +192,28 @@ function applyPlaceholderRules(
   warnings: string[],
 ): void {
   const { checkPlaceholders, requireCn, t } = options
-  const trimmedCn = subject.cn.trim()
-  const trimmedLocality = (subject.locality || '').trim()
-  const trimmedOrg = (subject.org || '').trim()
-  const trimmedOu = (subject.ou || '').trim()
-  const trimmedState = (subject.state || '').trim()
+  const values: Record<PlaceholderField, string> = {
+    cn: subject.cn.trim(),
+    locality: (subject.locality || '').trim(),
+    org: (subject.org || '').trim(),
+    ou: (subject.ou || '').trim(),
+    state: (subject.state || '').trim(),
+  }
 
   if (checkPlaceholders) {
-    if (trimmedCn && isPlaceholderValue('cn', trimmedCn)) {
-      errors.cn = translateWithFallback(
-        t,
-        'app.csr.validation.placeholderCn',
-        `Generic placeholder detected for Common Name ("${trimmedCn}"). Please provide a real domain or identity.`,
-        { value: trimmedCn },
-      )
-    }
-    if (trimmedLocality && isPlaceholderValue('locality', trimmedLocality)) {
-      errors.locality = translateWithFallback(
-        t,
-        'app.csr.validation.placeholderLoc',
-        `Generic placeholder detected for City ("${trimmedLocality}"). Please provide a real locality name or leave blank.`,
-        { value: trimmedLocality },
-      )
-    }
-    if (trimmedOrg && isPlaceholderValue('org', trimmedOrg)) {
-      errors.org = translateWithFallback(
-        t,
-        'app.csr.validation.placeholderOrg',
-        `Generic placeholder detected for Organization ("${trimmedOrg}"). Please provide a real organization name or leave blank.`,
-        { value: trimmedOrg },
-      )
-    }
-    if (trimmedOu && isPlaceholderValue('ou', trimmedOu)) {
-      errors.ou = translateWithFallback(
-        t,
-        'app.csr.validation.placeholderOu',
-        `Generic placeholder detected for Organizational Unit ("${trimmedOu}"). Please provide a real unit name or leave blank.`,
-        { value: trimmedOu },
-      )
-    }
-    if (trimmedState && isPlaceholderValue('state', trimmedState)) {
-      errors.state = translateWithFallback(
-        t,
-        'app.csr.validation.placeholderState',
-        `Generic placeholder detected for State ("${trimmedState}"). Please provide a real state/province or leave blank.`,
-        { value: trimmedState },
-      )
+    for (const rule of PLACEHOLDER_RULES) {
+      const val = values[rule.field]
+      if (val && isPlaceholderValue(rule.field, val)) {
+        errors[rule.field] = translateWithFallback(t, rule.errorKey, rule.errorFallback, {
+          value: val,
+        })
+      }
     }
 
     const allowSanOnlyWithoutCn = !requireCn && sanList.length > 0
     if (isOnlyPlaceholderSubject(subject)) {
-      if (!trimmedCn) {
-        if (!allowSanOnlyWithoutCn) {
+      if (!values.cn) {
+        if (!allowSanOnlyWithoutCn && !errors.cn) {
           errors.cn = translateWithFallback(
             t,
             'app.csr.validation.cnRequired',
@@ -211,35 +231,11 @@ function applyPlaceholderRules(
     return
   }
 
-  if (trimmedLocality && isPlaceholderValue('locality', trimmedLocality)) {
-    warnings.push(
-      translateWithFallback(
-        t,
-        'app.csr.validation.placeholderLocWarning',
-        `City contains generic placeholder value ("${trimmedLocality}"). Real geographic details are recommended for production CSRs.`,
-        { value: trimmedLocality },
-      ),
-    )
-  }
-  if (trimmedOrg && isPlaceholderValue('org', trimmedOrg)) {
-    warnings.push(
-      translateWithFallback(
-        t,
-        'app.csr.validation.placeholderOrgWarning',
-        `Organization contains generic placeholder value ("${trimmedOrg}").`,
-        { value: trimmedOrg },
-      ),
-    )
-  }
-  if (trimmedState && isPlaceholderValue('state', trimmedState)) {
-    warnings.push(
-      translateWithFallback(
-        t,
-        'app.csr.validation.placeholderStateWarning',
-        `State contains generic placeholder value ("${trimmedState}").`,
-        { value: trimmedState },
-      ),
-    )
+  for (const rule of PLACEHOLDER_RULES) {
+    const val = values[rule.field]
+    if (rule.warningKey && rule.warningFallback && val && isPlaceholderValue(rule.field, val)) {
+      warnings.push(translateWithFallback(t, rule.warningKey, rule.warningFallback, { value: val }))
+    }
   }
 }
 

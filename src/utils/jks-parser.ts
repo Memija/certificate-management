@@ -6,9 +6,12 @@ import { parseX509FromDer, uint8ToBinaryString } from './x509-parser'
 
 export const JKS_MAGIC = 0xfeedfeed
 
+const JKS_TRUNCATED_WARNING = 'JKS file appears truncated before all entries could be read.'
+
 interface JksPrivateKeyChainResult {
   nextOffset: number
   firstCertBytes: Uint8Array | null
+  truncated: boolean
 }
 
 function readJksCertChain(
@@ -19,19 +22,23 @@ function readJksCertChain(
 ): JksPrivateKeyChainResult {
   let offset = startOffset
   let firstCertBytes: Uint8Array | null = null
+  let truncated = false
 
   for (let c = 0; c < chainCount; c++) {
     if (offset + 2 > bytes.length) {
+      truncated = true
       break
     }
     const typeLen = view.getUint16(offset, false)
     offset += 2 + typeLen
     if (offset + 4 > bytes.length) {
+      truncated = true
       break
     }
     const certLen = view.getUint32(offset, false)
     offset += 4
     if (offset + certLen > bytes.length) {
+      truncated = true
       break
     }
     const certBytes = bytes.slice(offset, offset + certLen)
@@ -42,7 +49,7 @@ function readJksCertChain(
     }
   }
 
-  return { nextOffset: offset, firstCertBytes }
+  return { nextOffset: offset, firstCertBytes, truncated }
 }
 
 /**
@@ -76,15 +83,17 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
 
   for (let i = 0; i < count; i++) {
     if (offset + 6 > bytes.length) {
+      warnings.push(JKS_TRUNCATED_WARNING)
       break
     }
+    const entryStartOffset = offset
     const tag = view.getUint32(offset, false)
     offset += 4
 
     const aliasLen = view.getUint16(offset, false)
     offset += 2
     if (offset + aliasLen + 8 > bytes.length) {
-      warnings.push('JKS file appears truncated before all entries could be read.')
+      warnings.push(JKS_TRUNCATED_WARNING)
       break
     }
     const aliasBytes = bytes.slice(offset, offset + aliasLen)
@@ -93,18 +102,20 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
 
     if (tag === 1) {
       if (offset + 4 > bytes.length) {
+        warnings.push(JKS_TRUNCATED_WARNING)
         break
       }
       const keyLen = view.getUint32(offset, false)
       offset += 4
       if (offset + keyLen > bytes.length) {
-        warnings.push('JKS file appears truncated before all entries could be read.')
+        warnings.push(JKS_TRUNCATED_WARNING)
         break
       }
       const encryptedKeyData = bytes.slice(offset, offset + keyLen)
       offset += keyLen
 
       if (offset + 4 > bytes.length) {
+        warnings.push(JKS_TRUNCATED_WARNING)
         break
       }
       const chainCount = view.getUint32(offset, false)
@@ -112,6 +123,9 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
 
       const chainRes = readJksCertChain(bytes, view, offset, chainCount)
       offset = chainRes.nextOffset
+      if (chainRes.truncated) {
+        warnings.push(JKS_TRUNCATED_WARNING)
+      }
       warnings.push(`Alias "${alias}": private key is encrypted.`)
 
       if (chainRes.firstCertBytes) {
@@ -131,18 +145,20 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
       }
     } else if (tag === 2) {
       if (offset + 2 > bytes.length) {
+        warnings.push(JKS_TRUNCATED_WARNING)
         break
       }
       const typeLen = view.getUint16(offset, false)
       offset += 2 + typeLen
 
       if (offset + 4 > bytes.length) {
+        warnings.push(JKS_TRUNCATED_WARNING)
         break
       }
       const certLen = view.getUint32(offset, false)
       offset += 4
       if (offset + certLen > bytes.length) {
-        warnings.push('JKS file appears truncated before all entries could be read.')
+        warnings.push(JKS_TRUNCATED_WARNING)
         break
       }
       const certDer = bytes.slice(offset, offset + certLen)
@@ -159,7 +175,7 @@ export function parseJks(bytes: Uint8Array): { entries: TrustStoreEntry[]; warni
         warnings.push(`Alias "${alias}": could not parse certificate DER.`)
       }
     } else {
-      warnings.push(`Unknown JKS entry tag ${tag} at offset ${offset - 14}. Stopping parse.`)
+      warnings.push(`Unknown JKS entry tag ${tag} at offset ${entryStartOffset}. Stopping parse.`)
       break
     }
   }
@@ -239,10 +255,12 @@ export function decryptJKSPrivateKey(encryptedKeyData: Uint8Array, passwordStr: 
   const finalDigest = Uint8Array.from(finalDigestStr, (c) => c.charCodeAt(0))
 
   const expectedDigest = protectedKey.slice(saltLen + encrKeyLen)
+  let digestDiff = 0
   for (let i = 0; i < digestLen; i++) {
-    if (finalDigest[i] !== expectedDigest[i]) {
-      throw new Error('Cannot recover key: Incorrect password')
-    }
+    digestDiff |= finalDigest[i] ^ expectedDigest[i]
+  }
+  if (digestDiff !== 0) {
+    throw new Error('Cannot recover key: Incorrect password')
   }
 
   const plainAsn1 = forge.asn1.fromDer(forge.util.createBuffer(uint8ToBinaryString(plainKey)))

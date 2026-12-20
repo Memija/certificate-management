@@ -1,5 +1,6 @@
 import type { TlsChainCertificate, TlsScanResult } from '@/types'
 
+import { isValidIpv4, isValidIpv6 } from '../ip-san-validation'
 import { buildDerAndPemCert, type SynthCertSpec, type SynthesizedCert } from './cert-synth'
 
 interface ChainNodeInput {
@@ -99,8 +100,9 @@ export function scanTlsClientSide(rawHost: string, port: number): TlsScanResult 
   const interOrg = isEcdsaHost ? "Let's Encrypt" : 'DigiCert Inc'
   const interCN = isEcdsaHost ? 'E5' : 'DigiCert TLS RSA SHA256 2020 CA1'
 
+  const isIpLiteral = isValidIpv4(host) || isValidIpv6(host)
   const sanHost = isWrongHost ? 'other-domain.badssl.com' : host
-  const sanList = [`DNS:${sanHost}`, `DNS:*.${sanHost}`]
+  const sanList = isIpLiteral ? [`IP:${sanHost}`] : [`DNS:${sanHost}`, `DNS:*.${sanHost}`]
 
   const leafSubjectOrg = isSelfSignedHost ? 'Self-Signed Testing Endpoint' : `${host} Operations`
   const leafSpec: SynthCertSpec = {
@@ -125,7 +127,7 @@ export function scanTlsClientSide(rawHost: string, port: number): TlsScanResult 
     notAfter: leafNotAfter,
     isCA: isSelfSignedHost,
     extKeyUsage: { serverAuth: true, clientAuth: true },
-    sanDns: [sanHost, `*.${sanHost}`],
+    sanDns: isIpLiteral ? undefined : [sanHost, `*.${sanHost}`],
   }
 
   const leafBuilt = buildDerAndPemCert(leafSpec)

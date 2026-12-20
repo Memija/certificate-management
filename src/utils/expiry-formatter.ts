@@ -191,7 +191,11 @@ export function formatExpiry(
   lang = 'en',
   options?: FormatExpiryOptions,
 ): string {
-  const breakdown = getExpiryBreakdown(targetDate, options?.baseDate)
+  const target = targetDate instanceof Date ? targetDate : new Date(targetDate)
+  if (Number.isNaN(target.getTime())) {
+    return ''
+  }
+  const breakdown = getExpiryBreakdown(target, options?.baseDate)
   return formatBreakdown(breakdown, t, lang, options?.includePrefixSuffix !== false)
 }
 

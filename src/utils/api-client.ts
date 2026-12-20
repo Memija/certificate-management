@@ -26,6 +26,16 @@ const WEB_FALLBACK_ERROR_RE = /powershell\.exe.*not found|certutil.*not found|EN
 
 const inflightGetRequests = new Map<string, Promise<unknown>>()
 
+function isAbortError(err: unknown, signal?: AbortSignal | null): boolean {
+  if (signal?.aborted) {
+    return true
+  }
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  )
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -69,19 +79,23 @@ export async function fetchLocalApiJson<T = unknown>(url: string, init?: Request
     let res: Response
     try {
       res = await fetch(url, init)
-    } catch {
+    } catch (err: unknown) {
+      if (isAbortError(err, init?.signal)) {
+        throw err
+      }
       throw new WebApiUnavailableError()
     }
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase()
     const rawText = await res.text()
     const trimmed = rawText.trim()
+    const lowerTrimmed = trimmed.toLowerCase()
 
     // Static web hosts return HTML (index.html or 404 page) or empty body when /api/* is missing
     if (
       !trimmed ||
-      trimmed.startsWith('<!') ||
-      trimmed.startsWith('<html') ||
+      lowerTrimmed.startsWith('<!') ||
+      lowerTrimmed.startsWith('<html') ||
       contentType.includes('text/html')
     ) {
       throw new WebApiUnavailableError()

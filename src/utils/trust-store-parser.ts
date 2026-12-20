@@ -21,9 +21,16 @@ export { decryptJKSPrivateKey, parseX509FromDer }
 export type { ParsedCertificate, ParsedTrustStore, TrustStoreEntry, TrustStoreFormat }
 
 const PKCS12_MAGIC_BYTE = 0x30
+const PEM_CERT_BEGIN_RE = /-----BEGIN (?:X509 |TRUSTED )?CERTIFICATE-----/g
+const PEM_CERT_BLOCK_RE =
+  /-----BEGIN (?:X509 |TRUSTED )?CERTIFICATE-----[\s\S]*?-----END (?:X509 |TRUSTED )?CERTIFICATE-----/g
 
 interface ForgePkcs7Message {
   certificates?: forge.pki.Certificate[]
+}
+
+interface ForgeRsaModulusKey {
+  n?: { toString: (radix?: number) => string }
 }
 
 function isPkcs12Bytes(bytes: Uint8Array): boolean {
@@ -64,7 +71,7 @@ function detectFormat(bytes: Uint8Array, textContent: string, fileName?: string)
     if (textContent.includes('BEGIN PKCS7') || textContent.includes('BEGIN PKCS #7')) {
       return 'PKCS7'
     }
-    const certCount = (textContent.match(/-----BEGIN CERTIFICATE-----/g) || []).length
+    const certCount = (textContent.match(PEM_CERT_BEGIN_RE) || []).length
     return certCount > 1 ? 'PEM-Bundle' : 'X509-PEM'
   }
 
@@ -83,7 +90,7 @@ function detectFormat(bytes: Uint8Array, textContent: string, fileName?: string)
 
 export function parsePemToCerts(pem: string): ParsedCertificate[] {
   const certs: ParsedCertificate[] = []
-  const regex = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g
+  const regex = new RegExp(PEM_CERT_BLOCK_RE.source, 'g')
   let match: RegExpExecArray | null
   while ((match = regex.exec(pem)) !== null) {
     const parsed = parseX509FromPemBlock(match[0])
@@ -97,7 +104,7 @@ export function parsePemToCerts(pem: string): ParsedCertificate[] {
 function parsePemBundle(pem: string): { entries: TrustStoreEntry[]; warnings: string[] } {
   const warnings: string[] = []
   const entries: TrustStoreEntry[] = []
-  const regex = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g
+  const regex = new RegExp(PEM_CERT_BLOCK_RE.source, 'g')
   let match: RegExpExecArray | null
   let idx = 1
   while ((match = regex.exec(pem)) !== null) {
@@ -208,21 +215,50 @@ function extractCertificatesFromP12(
   return result
 }
 
+function findMatchingEntryForKey(
+  key: forge.pki.rsa.PrivateKey,
+  entries: TrustStoreEntry[],
+): TrustStoreEntry {
+  const rsaKey = key as unknown as ForgeRsaModulusKey
+  const keyModulus = rsaKey.n?.toString(16).toLowerCase()
+  if (keyModulus) {
+    for (const entry of entries) {
+      try {
+        const cert = forge.pki.certificateFromPem(entry.certificate.pem)
+        const pub = cert.publicKey as ForgeRsaModulusKey | null
+        if (pub?.n?.toString(16).toLowerCase() === keyModulus) {
+          return entry
+        }
+      } catch {
+        // continue checking other entries
+      }
+    }
+  }
+  return entries.find((entry) => entry.certificate.isLeaf) ?? entries[0]
+}
+
 function extractPrivateKeyIntoEntries(
   pkcs12Obj: forge.pkcs12.Pkcs12Pfx,
   entries: TrustStoreEntry[],
   warnings: string[],
 ): void {
   try {
-    const pkBags = pkcs12Obj.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })
-    const pks = pkBags[forge.pki.oids.pkcs8ShroudedKeyBag] || []
-    if (pks.length > 0) {
+    const shrouded =
+      pkcs12Obj.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[
+        forge.pki.oids.pkcs8ShroudedKeyBag
+      ] || []
+    const unshrouded =
+      pkcs12Obj.getBags({ bagType: forge.pki.oids.keyBag })[forge.pki.oids.keyBag] || []
+    const keys = [...shrouded, ...unshrouded]
+      .map((bag) => bag.key)
+      .filter((k): k is forge.pki.rsa.PrivateKey => Boolean(k))
+    if (keys.length > 0) {
       warnings.push(
-        `This file contains ${pks.length} private key(s). Private keys are never displayed.`,
+        `This file contains ${keys.length} private key(s). Private keys are never displayed.`,
       )
-      const firstKey = pks[0]?.key
-      if (firstKey && entries.length > 0) {
-        entries[0].privateKeyPem = forge.pki.privateKeyToPem(firstKey)
+      if (entries.length > 0) {
+        const targetEntry = findMatchingEntryForKey(keys[0], entries)
+        targetEntry.privateKeyPem = forge.pki.privateKeyToPem(keys[0])
       }
     }
   } catch {
@@ -383,10 +419,6 @@ export async function parseTrustStoreFile(
   }
 
   if (format === 'X509-DER') {
-    if (isDerCrl(bytes)) {
-      return { format: 'CRL', entries: [], warnings: ['ERR_CRL_FILE'] }
-    }
-
     const cert = parseX509FromDer(buffer)
     if (cert) {
       return {

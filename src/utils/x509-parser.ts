@@ -124,7 +124,7 @@ export function extractParsedCertificate(
     .map((a) => `${a.shortName || a.name}=${String(a.value)}`)
     .join(', ')
 
-  const isSelfSigned = issuerStr === subjectStr
+  const isSelfSigned = Boolean(subjectStr) && issuerStr === subjectStr
   const basicConstraints = cert.getExtension('basicConstraints') as ForgeCertificateExtension | null
   const isCA = basicConstraints ? Boolean(basicConstraints.cA) : isSelfSigned
   const isRoot = isCA && isSelfSigned
@@ -184,9 +184,8 @@ export function extractParsedCertificate(
   }
 }
 
-export function parseX509FromDer(derBuffer: ArrayBuffer): ParsedCertificate | null {
+function parseX509FromDerString(derStr: string): ParsedCertificate | null {
   try {
-    const derStr = uint8ToBinaryString(new Uint8Array(derBuffer))
     const asn1 = forge.asn1.fromDer(derStr)
     const cert = forge.pki.certificateFromAsn1(asn1)
     return extractParsedCertificate(cert, derStr)
@@ -195,16 +194,20 @@ export function parseX509FromDer(derBuffer: ArrayBuffer): ParsedCertificate | nu
   }
 }
 
+export function parseX509FromDer(derBuffer: ArrayBuffer): ParsedCertificate | null {
+  return parseX509FromDerString(uint8ToBinaryString(new Uint8Array(derBuffer)))
+}
+
 export function parseX509FromPemBlock(pemBlock: string): ParsedCertificate | null {
   try {
     const b64 = pemBlock
       .replace(/-----BEGIN [^-]+-----/g, '')
       .replace(/-----END [^-]+-----/g, '')
       .replace(/\s+/g, '')
-    const derStr = forge.util.decode64(b64)
-    const asn1 = forge.asn1.fromDer(derStr)
-    const cert = forge.pki.certificateFromAsn1(asn1)
-    return extractParsedCertificate(cert, derStr)
+    if (!b64) {
+      return null
+    }
+    return parseX509FromDerString(forge.util.decode64(b64))
   } catch {
     return null
   }
@@ -227,11 +230,11 @@ export function extractDnDisplayName(dn: string, fallback = ''): string {
   if (!dn) {
     return fallback
   }
-  const cnMatch = dn.match(/CN=([^,]+)/i)
+  const cnMatch = dn.match(/(?:^|,\s*)CN=([^,]+)/i)
   if (cnMatch?.[1]?.trim()) {
     return cnMatch[1].trim()
   }
-  const orgMatch = dn.match(/O=([^,]+)/i)
+  const orgMatch = dn.match(/(?:^|,\s*)O=([^,]+)/i)
   if (orgMatch?.[1]?.trim()) {
     return orgMatch[1].trim()
   }

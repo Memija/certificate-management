@@ -67,7 +67,9 @@ export function translateExtensionName(name: string, t: TranslateFn, oid?: strin
 function hasNonPrintableChars(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i)
-    if ((code >= 0x00 && code <= 0x08) || (code >= 0x0e && code <= 0x1f) || code >= 0x7f) {
+    const isC0Control = code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d
+    const isC1Control = code >= 0x7f && code <= 0x9f
+    if (isC0Control || isC1Control || code === 0xfffd) {
       return true
     }
   }
@@ -213,7 +215,7 @@ export function formatExtensionValue(name = '', oid = '', value = '', t: Transla
         'Is CA: No',
         invokeTranslate(t, 'app.chain.isCaNo', 'Is CA: No'),
       )
-    } else if (formatted.includes('01 01 FF') || formatted.includes('01 01 ff')) {
+    } else if (formatted.toUpperCase().includes('01 01 FF')) {
       formatted = `${invokeTranslate(t, 'app.chain.isCaYes', 'Is CA: Yes')} (${value})`
     } else if (formatted.includes('01 01 00') || formatted.trim() === '30 00') {
       formatted = `${invokeTranslate(t, 'app.chain.isCaNo', 'Is CA: No')} (${value})`

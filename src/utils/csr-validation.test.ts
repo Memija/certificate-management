@@ -2,6 +2,8 @@ import forge from 'node-forge'
 import { describe, expect, it } from 'vitest'
 
 import {
+  isPlaceholderValue,
+  isValidEmail,
   isValidIpv4,
   isValidIpv6,
   validateCsr,
@@ -17,10 +19,18 @@ describe('csr-validation', () => {
     expect(isValidIpv4('192.168.1')).toBe(false)
     expect(isValidIpv6('::1')).toBe(true)
     expect(isValidIpv6('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe(true)
+    expect(isValidIpv6('::ffff:192.0.2.128')).toBe(true)
+    expect(isValidIpv6('::ffff:999.0.2.128')).toBe(false)
+    expect(isValidIpv6('2001::db8::1')).toBe(false)
     expect(isValidIpv6('not-an-ipv6')).toBe(false)
+
+    expect(isValidEmail('ops@example.com')).toBe(true)
+    expect(isValidEmail('a..b@example.com')).toBe(false)
+    expect(isValidEmail('.lead@example.com')).toBe(false)
+    expect(isValidEmail('user@bad..domain.com')).toBe(false)
   })
 
-  it('validates DNS, wildcard, email, URI, and IP SAN items', () => {
+  it('validates DNS, wildcard, email, URI, URN, and IP SAN items', () => {
     expect(validateSanItem('example.com').valid).toBe(true)
     expect(validateSanItem('*.example.com').valid).toBe(true)
     expect(validateSanItem('*.*.example.com').valid).toBe(false)
@@ -29,8 +39,14 @@ describe('csr-validation', () => {
     expect(validateSanItem('invalid domain with spaces.com').valid).toBe(false)
     expect(validateSanItem('admin@example.com').valid).toBe(true)
     expect(validateSanItem('https://example.com/oauth').valid).toBe(true)
+    expect(validateSanItem('HTTPS://EXAMPLE.COM/api').valid).toBe(true)
+    expect(validateSanItem('urn:uuid:12345678-1234-1234-1234-1234567890ab').valid).toBe(true)
+    expect(validateSanItem('urn:').valid).toBe(false)
+    expect(validateSanItem('https://example.com/has space').valid).toBe(false)
     expect(validateSanItem('192.168.1.50').valid).toBe(true)
     expect(validateSanItem('999.168.1.50').valid).toBe(false)
+    expect(validateSanItem('192.168.1.1000').valid).toBe(false)
+    expect(validateSanItem('service.1234').valid).toBe(false)
   })
 
   it('validates CSR subject attributes (CN, SAN fallback, ISO country code, email)', () => {
@@ -111,5 +127,14 @@ describe('csr-validation', () => {
     )
     expect(sanOnlyWithPlaceholders.isValid).toBe(true)
     expect(sanOnlyWithPlaceholders.errors.cn).toBeUndefined()
+
+    // Serbian Cyrillic prefix stripping and preserving cnOrSanRequired when both CN and SANs are empty
+    expect(isPlaceholderValue('locality', 'нпр. град')).toBe(true)
+    const emptyNeither = validateCsr(
+      { cn: '' },
+      { requireCn: false, checkPlaceholders: true, sans: '' },
+    )
+    expect(emptyNeither.isValid).toBe(false)
+    expect(emptyNeither.errors.cn).toContain('Subject Alternative Name')
   })
 })

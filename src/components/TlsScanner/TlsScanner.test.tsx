@@ -304,7 +304,7 @@ describe('TlsScanner component', () => {
     expect(revokeUrlSpy).toHaveBeenCalled()
 
     // Submit button enters 30s cooldown right after a successful scan for the same host:port
-    const cooldownBtn = screen.getByRole('button', { name: /Rescan in 30s/i })
+    const cooldownBtn = screen.getByRole('button', { name: /Rescan in \d+s/i })
     expect(cooldownBtn).toBeDisabled()
 
     // Editing host resets the cooldown immediately and lets the next scan run

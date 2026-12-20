@@ -5,7 +5,19 @@
  * search normalization (supporting Serbian Cyrillic, Latin with diacritics, and ASCII).
  */
 
-const CYRILLIC_TO_LATIN: Record<string, string> = {
+function buildCaseMap(lowerMap: Record<string, string>): Record<string, string> {
+  const full: Record<string, string> = {}
+  for (const [k, v] of Object.entries(lowerMap)) {
+    full[k] = v
+    const upperK = k.toUpperCase()
+    if (upperK !== k) {
+      full[upperK] = v ? v[0].toUpperCase() + v.slice(1) : ''
+    }
+  }
+  return full
+}
+
+const CYRILLIC_TO_LATIN: Record<string, string> = buildCaseMap({
   // Serbian Cyrillic (Azbuka) -> Gaj's Latin
   а: 'a',
   б: 'b',
@@ -37,37 +49,6 @@ const CYRILLIC_TO_LATIN: Record<string, string> = {
   ч: 'č',
   џ: 'dž',
   ш: 'š',
-  А: 'A',
-  Б: 'B',
-  В: 'V',
-  Г: 'G',
-  Д: 'D',
-  Ђ: 'Đ',
-  Е: 'E',
-  Ж: 'Ž',
-  З: 'Z',
-  И: 'I',
-  Ј: 'J',
-  К: 'K',
-  Л: 'L',
-  Љ: 'Lj',
-  М: 'M',
-  Н: 'N',
-  Њ: 'Nj',
-  О: 'O',
-  П: 'P',
-  Р: 'R',
-  С: 'S',
-  Т: 'T',
-  Ћ: 'Ć',
-  У: 'U',
-  Ф: 'F',
-  Х: 'H',
-  Ц: 'C',
-  Ч: 'Č',
-  Џ: 'Dž',
-  Ш: 'Š',
-
   // Additional Slavic Cyrillic variations
   ё: 'e',
   э: 'e',
@@ -82,18 +63,7 @@ const CYRILLIC_TO_LATIN: Record<string, string> = {
   ї: 'ji',
   є: 'je',
   ў: 'u',
-  Ё: 'E',
-  Э: 'E',
-  Ы: 'Y',
-  Ю: 'Ju',
-  Я: 'Ja',
-  Й: 'J',
-  Щ: 'Sc',
-  І: 'I',
-  Ї: 'Ji',
-  Є: 'Je',
-  Ў: 'U',
-}
+})
 
 const LATIN_DIGRAPHS: [string, string][] = [
   ['dž', 'џ'],
@@ -110,7 +80,7 @@ const LATIN_DIGRAPHS: [string, string][] = [
   ['DJ', 'Ђ'],
 ]
 
-const LATIN_TO_CYRILLIC: Record<string, string> = {
+const LATIN_TO_CYRILLIC: Record<string, string> = buildCaseMap({
   a: 'а',
   b: 'б',
   v: 'в',
@@ -138,34 +108,7 @@ const LATIN_TO_CYRILLIC: Record<string, string> = {
   c: 'ц',
   č: 'ч',
   š: 'ш',
-  A: 'А',
-  B: 'Б',
-  V: 'В',
-  G: 'Г',
-  D: 'Д',
-  Đ: 'Ђ',
-  E: 'Е',
-  Ž: 'Ж',
-  Z: 'З',
-  I: 'И',
-  J: 'Ј',
-  K: 'К',
-  L: 'Л',
-  M: 'М',
-  N: 'Н',
-  O: 'О',
-  P: 'П',
-  R: 'Р',
-  S: 'С',
-  T: 'Т',
-  Ć: 'Ћ',
-  U: 'У',
-  F: 'Ф',
-  H: 'Х',
-  C: 'Ц',
-  Č: 'Ч',
-  Š: 'Ш',
-}
+})
 
 const NON_ASCII_RE = /[\u0080-\uFFFF]/
 
@@ -219,13 +162,13 @@ export function latinToCyrillic(text: string): string {
 
 /**
  * Strips combining diacritics and converts non-combining accented letters
- * (č, ć, ž, š, đ) to base ASCII characters.
+ * (č, ć, ž, š, đ, ł, ß) to base ASCII characters.
  */
 export function stripDiacritics(text: string): string {
   if (!text) {
     return ''
   }
-  if (!NON_ASCII_RE.test(text) && !/d[zZ]/i.test(text)) {
+  if (!NON_ASCII_RE.test(text)) {
     return text
   }
   return text
@@ -234,6 +177,9 @@ export function stripDiacritics(text: string): string {
     .replace(/dž/g, 'dz')
     .replace(/Dž/g, 'Dz')
     .replace(/DŽ/g, 'DZ')
+    .replace(/ł/g, 'l')
+    .replace(/Ł/g, 'L')
+    .replace(/ß/g, 'ss')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
 }

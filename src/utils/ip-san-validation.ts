@@ -6,8 +6,8 @@ import { translateWithFallback } from './i18n-helpers'
 
 export { translateWithFallback }
 
-const IPV6_REGEX =
-  /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/
+const HEX_GROUP_RE = /^[0-9a-fA-F]{1,4}$/
+const URN_RE = /^urn:[a-z0-9][a-z0-9-]{0,31}:[^\s]+$/i
 
 interface ForgeRsaPrivateKey {
   n?: { bitLength: () => number }
@@ -37,20 +37,58 @@ export function isValidIpv4(ip: string): boolean {
 }
 
 /**
- * Validate an IPv6 address string
+ * Validate an IPv6 address string (RFC 4291, including optional IPv4-embedded suffix)
  */
 export function isValidIpv6(ip: string): boolean {
-  if (!ip.includes(':')) {
+  const trimmed = ip.trim()
+  if (!trimmed.includes(':') || /\s/.test(trimmed)) {
     return false
   }
-  return IPV6_REGEX.test(ip.trim())
+  const halves = trimmed.split('::')
+  if (halves.length > 2) {
+    return false
+  }
+  const left = halves[0] ? halves[0].split(':') : []
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : []
+
+  let ipv4Groups = 0
+  const tailList = halves.length === 2 ? right : left
+  if (tailList.length > 0 && tailList[tailList.length - 1].includes('.')) {
+    const ipv4Part = tailList.pop()!
+    if (!isValidIpv4(ipv4Part)) {
+      return false
+    }
+    ipv4Groups = 2
+  }
+
+  const allHexGroups = [...left, ...right]
+  if (!allHexGroups.every((group) => HEX_GROUP_RE.test(group))) {
+    return false
+  }
+
+  const totalGroups = allHexGroups.length + ipv4Groups
+  return halves.length === 2 ? totalGroups < 8 : totalGroups === 8
 }
 
 /**
  * Validate an email address
  */
 export function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const trimmed = email.trim()
+  const atIdx = trimmed.indexOf('@')
+  if (atIdx <= 0 || atIdx !== trimmed.lastIndexOf('@') || /\s/.test(trimmed)) {
+    return false
+  }
+  const local = trimmed.slice(0, atIdx)
+  const domain = trimmed.slice(atIdx + 1)
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+    return false
+  }
+  const domainLabels = domain.split('.')
+  if (domainLabels.length < 2) {
+    return false
+  }
+  return domainLabels.every((label) => /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label))
 }
 
 function validateDnsSan(trimmed: string, t?: CsrTranslateFn): { valid: boolean; error?: string } {
@@ -155,6 +193,19 @@ function validateDnsSan(trimmed: string, t?: CsrTranslateFn): { valid: boolean; 
     }
   }
 
+  const lastLabel = labels[labels.length - 1]
+  if (labels.length > 1 && /^\d+$/.test(lastLabel)) {
+    return {
+      valid: false,
+      error: translateWithFallback(
+        t,
+        'app.csr.validation.sanInvalidLabelChars',
+        `Invalid DNS label "${lastLabel}". Top-level domain labels cannot be all numeric.`,
+        { label: lastLabel },
+      ),
+    }
+  }
+
   return { valid: true }
 }
 
@@ -170,7 +221,7 @@ export function validateSanItem(
     return { valid: true }
   }
 
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed)) {
+  if (/^\d+(\.\d+){3}$/.test(trimmed)) {
     if (!isValidIpv4(trimmed)) {
       return {
         valid: false,
@@ -185,12 +236,11 @@ export function validateSanItem(
     return { valid: true }
   }
 
-  if (
-    trimmed.includes(':') &&
-    !trimmed.startsWith('http://') &&
-    !trimmed.startsWith('https://') &&
-    !trimmed.startsWith('urn:')
-  ) {
+  const lower = trimmed.toLowerCase()
+  const isUriScheme =
+    lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('urn:')
+
+  if (trimmed.includes(':') && !isUriScheme) {
     if (!isValidIpv6(trimmed)) {
       return {
         valid: false,
@@ -205,11 +255,18 @@ export function validateSanItem(
     return { valid: true }
   }
 
-  if (
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('urn:')
-  ) {
+  if (isUriScheme) {
+    if (/\s/.test(trimmed) || (lower.startsWith('urn:') && !URN_RE.test(trimmed))) {
+      return {
+        valid: false,
+        error: translateWithFallback(
+          t,
+          'app.csr.validation.sanInvalidUri',
+          `Invalid URI: "${trimmed}".`,
+          { san: trimmed },
+        ),
+      }
+    }
     try {
       new URL(trimmed)
       return { valid: true }

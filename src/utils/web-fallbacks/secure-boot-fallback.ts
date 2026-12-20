@@ -81,7 +81,7 @@ let cachedSecureBootVars: Record<string, string> | null = null
 
 export function getWebFallbackSecureBootVars(): Record<string, string> {
   if (cachedSecureBootVars) {
-    return cachedSecureBootVars
+    return { ...cachedSecureBootVars }
   }
 
   const msOwnerGuid = '77fa9abd-0359-4d32-bd60-28f4e78f784b'
@@ -218,5 +218,5 @@ export function getWebFallbackSecureBootVars(): Record<string, string> {
     dbx: buildSha256EfiSignatureList(msOwnerGuid, dbxHashes),
   }
 
-  return cachedSecureBootVars
+  return { ...cachedSecureBootVars }
 }

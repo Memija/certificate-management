@@ -25,6 +25,21 @@ export function computeModulusSha256(modulusHex: string): string {
   }
 }
 
+function buildModulusInfo<TType extends 'Certificate' | 'CSR' | 'PrivateKey'>(
+  type: TType,
+  key: ForgeRsaModulusKey,
+): { type: TType; modulus: string; modulusHex: string; bits: number; sha256: string } {
+  const n = key.n!
+  const modulus = n.toString(16).toLowerCase().replace(/^0+/, '') || '0'
+  return {
+    type,
+    modulus,
+    modulusHex: modulus,
+    bits: n.bitLength(),
+    sha256: computeModulusSha256(modulus),
+  }
+}
+
 /**
  * Extracts the RSA modulus and bit length from a PEM-encoded X.509 Certificate or PKCS#10 CSR.
  */
@@ -39,14 +54,7 @@ export function extractCertOrCsrModulus(input: string): PublicKeyModulusInfo {
     const csr = forge.pki.certificationRequestFromPem(normalizedPem)
     const pubKey = csr.publicKey as ForgeRsaModulusKey | null
     if (pubKey?.n) {
-      const modulus = pubKey.n.toString(16)
-      return {
-        type: 'CSR',
-        modulus,
-        modulusHex: modulus,
-        bits: pubKey.n.bitLength(),
-        sha256: computeModulusSha256(modulus),
-      }
+      return buildModulusInfo('CSR', pubKey)
     }
     throw new Error('No RSA public key found in CSR.')
   }
@@ -54,14 +62,7 @@ export function extractCertOrCsrModulus(input: string): PublicKeyModulusInfo {
   const cert = forge.pki.certificateFromPem(trimmed)
   const pubKey = cert.publicKey as ForgeRsaModulusKey | null
   if (pubKey?.n) {
-    const modulus = pubKey.n.toString(16)
-    return {
-      type: 'Certificate',
-      modulus,
-      modulusHex: modulus,
-      bits: pubKey.n.bitLength(),
-      sha256: computeModulusSha256(modulus),
-    }
+    return buildModulusInfo('Certificate', pubKey)
   }
   throw new Error('No RSA public key found in Certificate.')
 }
@@ -77,14 +78,7 @@ export function extractPrivateKeyModulus(input: string): PrivateKeyModulusInfo {
 
   const privateKey = forge.pki.privateKeyFromPem(trimmed) as unknown as ForgeRsaModulusKey | null
   if (privateKey?.n) {
-    const modulus = privateKey.n.toString(16)
-    return {
-      type: 'PrivateKey',
-      modulus,
-      modulusHex: modulus,
-      bits: privateKey.n.bitLength(),
-      sha256: computeModulusSha256(modulus),
-    }
+    return buildModulusInfo('PrivateKey', privateKey)
   }
   throw new Error('Only RSA keys are currently supported for matching.')
 }

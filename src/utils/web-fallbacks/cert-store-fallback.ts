@@ -21,6 +21,7 @@ interface FallbackEntryOptions {
 }
 
 let cachedStoreMap: Record<string, FallbackCertStoreEntry[]> | null = null
+let cachedStoreDayKey = ''
 
 function createFallbackStoreEntry(opts: FallbackEntryOptions): FallbackCertStoreEntry {
   const subjectC = opts.subjectC || 'US'
@@ -321,8 +322,11 @@ export function getWebFallbackCertStore(
   store: StoreName,
   location: StoreLocation,
 ): FallbackCertStoreEntry[] {
-  if (!cachedStoreMap) {
+  const dayKey = new Date().toISOString().slice(0, 10)
+  if (!cachedStoreMap || cachedStoreDayKey !== dayKey) {
     cachedStoreMap = buildFallbackStoreMap()
+    cachedStoreDayKey = dayKey
   }
-  return cachedStoreMap[`${location}:${store}`] || []
+  const entries = cachedStoreMap[`${location}:${store}`]
+  return entries ? [...entries] : []
 }

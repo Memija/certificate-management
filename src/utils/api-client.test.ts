@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchLocalApiJson, WebApiUnavailableError } from './api-client'
+import {
+  fetchLocalApiJson,
+  isUserCanceledError,
+  isWebFallbackError,
+  WebApiUnavailableError,
+} from './api-client'
 
 describe('api-client', () => {
   afterEach(() => {
@@ -107,5 +112,31 @@ describe('api-client', () => {
     const [r1, r2] = await Promise.all([p1, p2])
     expect(r1.data).toEqual(['cert1', 'cert2'])
     expect(r2.data).toEqual(['cert1', 'cert2'])
+  })
+
+  it('propagates AbortError instead of converting aborted fetches into WebApiUnavailableError', async () => {
+    const controller = new AbortController()
+    const abortErr = new DOMException('The operation was aborted.', 'AbortError')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(abortErr)
+    controller.abort()
+
+    await expect(
+      fetchLocalApiJson('/api/abort-test', { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+
+    // Uppercase <HTML> SPA response is still treated as static web fallback
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('<HTML><BODY>Static fallback</BODY></HTML>', { status: 200 }),
+    )
+    await expect(fetchLocalApiJson('/api/upper-html')).rejects.toBeInstanceOf(
+      WebApiUnavailableError,
+    )
+
+    expect(isWebFallbackError(new WebApiUnavailableError())).toBe(true)
+    expect(isWebFallbackError({ isWebFallback: true })).toBe(true)
+    expect(isWebFallbackError(new Error('other'))).toBe(false)
+    expect(isUserCanceledError(new Error('Operation canceled by the user'))).toBe(true)
+    expect(isUserCanceledError('Cancelled by the user')).toBe(true)
+    expect(isUserCanceledError('Access denied')).toBe(false)
   })
 })
